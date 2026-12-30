@@ -23,6 +23,21 @@ node test-engine.mjs
 - `dist/index.html`, `dist/style.css`: responsive workbench UI.
 - `test-engine.mjs`: deterministic engine checks and autonomous missions.
 
+## Optional simulation fidelity models
+
+The original ideal drivetrain and immediate occupancy grid remain the default. In Robot & sensor, select **Acceleration-limited** to ramp wheel speeds at 2.5 m/s², or **Probabilistic log odds** to accumulate bounded sensor evidence. The latter keeps unknown cells when evidence is insufficient, resolves hit/free conflicts deterministically, and exports log odds alongside the classification grid. Switching mapping models resets only the sensor map.
+
+Run the full headless suite:
+```sh
+node test-engine.mjs
+node test-extended.mjs
+node test-quality.mjs
+node test-motor.mjs
+node test-occupancy.mjs
+node test-fidelity.mjs
+node check-integration.mjs
+```
+
 ## Experiments
 
 1. **Autonomous navigation:** Run a mission in each preset and compare travel time, path length and collisions.
