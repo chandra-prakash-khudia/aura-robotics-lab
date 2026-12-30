@@ -67,3 +67,5 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p 'test_workerc
 ```
 
 The suite uses a temporary Git checkout and mock Codex executable. It never requests a model or uses a real secret.
+
+For a disposable, AURA-only Docker runner with a credential-free isolation smoke check, see [Docker runner provisioning](DOCKER-RUNNER.md).
