@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Engineering guide · AURA Robotics Lab</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e5edf2;background:#0c1119;line-height:1.65;--border:#273344;--muted:#9eafbd;--accent:#57d6bc}
+*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}header{border-bottom:1px solid var(--border);background:#111924}header .inner{max-width:1024px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}header strong{letter-spacing:.08em;font-size:1rem}header a{font-size:.9rem}main{max-width:1024px;margin:auto;padding:44px 24px 72px}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.15;letter-spacing:-.035em;margin:0 0 16px}h2{font-size:1.45rem;margin:0 0 13px;letter-spacing:-.02em}h3{font-size:1.08rem;margin:0 0 6px}p{margin:0 0 18px}.lead{color:var(--muted);font-size:1.1rem;max-width:760px}.panel{padding:24px 26px;border:1px solid var(--border);border-radius:12px;background:#111a25;margin:20px 0}.panel p:last-child{margin:0}.eyebrow{font-size:.86rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}.formula,pre{background:#0b111a;border:1px solid #273344;border-radius:8px;padding:14px 17px;color:#b9e9df;font:1rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto}.layout{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.lab{border:1px solid var(--border);border-radius:10px;padding:18px;background:#131e2b}.lab p{font-size:.95rem;margin:0 0 8px;color:#b2c0cc}.lab strong{color:#f0f5f8}.notice{border-left:3px solid #e7b56c;padding:12px 16px;background:#211d1b;color:#e8caa1;border-radius:4px;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{border-bottom:1px solid var(--border);padding:11px;text-align:left;vertical-align:top}th{color:#a5e2d5}td:first-child{color:#f1f4f7}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#b7e7dd}.button{display:inline-block;background:#54d6bc;color:#09241e;padding:10px 17px;border-radius:7px;font-weight:700;text-decoration:none!important;margin-top:10px}@media(max-width:680px){.layout{grid-template-columns:1fr}.panel{padding:18px}main{padding-top:32px}td,th{padding:8px}header .inner{padding:12px 20px}} 
+</style></head>
+<body>
+<header><div class="inner"><strong>AURA <span style="color:#57d6bc">/</span> ROBOTICS LAB</strong><a href="./index.html">Return to simulator</a></div></header>
+<main>
+<p class="eyebrow">Engineering guide</p>
+<h1>Understand the robot behind the simulation.</h1>
+<p class="lead">Use these experiments to connect the virtual robot's behavior to real robotics engineering: kinematics, sensors, path planning, control and performance analysis.</p>
+<section class="panel"><h2>1. Differential-drive kinematics</h2>
+<p>Two wheels drive the robot. If both wheels move forward at the same speed, it travels straight. If one moves faster, the robot turns. With opposite wheel velocities, it can rotate in place.</p>
+<div class="formula">v = (v<sub>L</sub> + v<sub>R</sub>) / 2<br>ω = (v<sub>L</sub> − v<sub>R</sub>) / b</div>
+<p>Here <code>v</code> is body linear velocity in m/s, <code>ω</code> is clockwise angular velocity in rad/s (this simulator uses screen coordinates, y down), and <code>b</code> is the wheelbase (meters). In the conventional y-up, counterclockwise-positive frame, the angular formula is (v<sub>R</sub> − v<sub>L</sub>)/b. The pose update over a short time step is approximately:</p>
+<div class="formula">x ← x + v·cos(θ)·Δt<br>y ← y + v·sin(θ)·Δt<br>θ ← θ + ω·Δt</div>
+<p>These are simplified kinematics, not a model of motor current, tire slip, or acceleration forces on a physical chassis.</p>
+</section>
+<section class="panel"><h2>2. Navigation and collision clearance</h2>
+<p>The simulator uses A* search to find a route through a grid. Obstacle clearance keeps the robot's center far enough away that its body does not intersect a wall. The controller follows the planned route by steering toward upcoming waypoints.</p>
+<div class="formula">f(n) = g(n) + h(n)</div>
+<p><code>g(n)</code> is the accumulated cost from the start, and <code>h(n)</code> estimates the remaining cost to the goal. A* expands promising nodes until it finds a feasible route.</p>
+<p><strong>Try it:</strong> Place a new obstacle in a corridor using the map editing tool. Replan and observe what changes. If there is no feasible path, move the goal to an accessible location.</p>
+</section>
+<section class="panel"><h2>3. LiDAR and occupancy mapping</h2>
+<p>The virtual range sensor sends rays into the world. Each ray reports a distance to the nearest obstacle, capped at the configured range. The occupancy view marks observed empty space and obstacle intersections, while areas outside the observations remain unknown.</p>
+<div class="formula">x<sub>hit</sub> = x + r·cos(φ)<br>y<sub>hit</sub> = y + r·sin(φ)</div>
+<p><strong>Important:</strong> AURA knows the robot's pose and its ground-truth obstacles for planning. The sensor-derived map is useful for learning, but is not full SLAM. Real SLAM must estimate both pose and map from imperfect measurements.</p>
+</section>
+<section class="panel"><h2>4. Experiments to run</h2>
+<div class="layout">
+<article class="lab"><h3>Navigation baseline</h3><p>Run each environment using the default settings and the benchmark tool.</p><p><strong>Record:</strong> mission outcome, distance, completion time and collisions.</p></article>
+<article class="lab"><h3>Control sensitivity</h3><p>Repeat the same mission with two maximum-speed settings.</p><p><strong>Compare:</strong> path tracking, peak speed and completion time.</p></article>
+<article class="lab"><h3>Sensor degradation</h3><p>Increase LiDAR noise or lower the range. Keep the mission constant.</p><p><strong>Observe:</strong> how the occupancy view changes. Planning uses ground truth, so do not treat this as a test of SLAM robustness.</p></article>
+<article class="lab"><h3>Manual driving</h3><p>Switch to manual mode and compare wheel speeds for forward motion, left turns and right turns.</p><p><strong>Explain:</strong> how differential drive produces angular velocity.</p></article>
+</div></section>
+<section class="panel"><h2>5. Telemetry and interpretation</h2><table><thead><tr><th>Signal</th><th>What to check</th></tr></thead><tbody>
+<tr><td>Pose</td><td>Position and heading in the world coordinate frame.</td></tr><tr><td>Linear and angular velocity</td><td>How fast the robot moves and rotates.</td></tr><tr><td>Wheel velocities</td><td>Independent left/right wheel commands or modeled speeds.</td></tr><tr><td>Distance and time</td><td>Useful for route efficiency and comparative benchmarks.</td></tr><tr><td>Collisions</td><td>A mission is not a successful collision-free run simply because it reaches the goal.</td></tr><tr><td>Battery</td><td>A simplified simulated resource gauge, not a validated power-consumption model.</td></tr>
+</tbody></table><p style="margin-top:16px">Export mission data for further analysis. As you develop your own algorithms, use the same scenario and settings to compare their outcomes fairly.</p></section>
+<div class="notice"><strong>Next engineering step:</strong> replace simulated sensors and motor commands with real drivers, add pose estimation or SLAM, and port the software to a robotics middleware stack. Validate every hardware behavior independently before driving a physical robot.</div>
+<a class="button" href="./index.html">Launch the simulator</a>
+</main>
+</body></html>

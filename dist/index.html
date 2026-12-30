@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser-based robotics simulation workbench for autonomous navigation, control, mapping, and benchmarking.">
+  <meta name="theme-color" content="#0e1521">
+  <title>AURA Robotics Lab</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="lab-app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div>
+          <h1>AURA <span>Robotics Lab</span></h1>
+          <div class="brand-subline">Autonomous systems workbench</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="sim-clock"><span>SIM TIME</span><strong id="simTime">0.00 s</strong></div>
+        <div class="status-pill" aria-live="polite"><span class="status-indicator" aria-hidden="true"></span><span id="simStatus">Ready</span></div>
+        <button type="button" class="button secondary" id="exportBtn" title="Export simulation telemetry">Export telemetry</button>
+      </div>
+    </header>
+
+    <nav class="toolbar" aria-label="Simulation toolbar">
+      <label class="control-label world">
+        <span>Environment</span>
+        <select id="worldSelect" aria-label="Simulation environment"><option value="warehouse">Warehouse</option></select>
+      </label>
+      <label class="control-label mode">
+        <span>Drive mode</span>
+        <select id="modeSelect"><option value="auto">Autonomous</option><option value="manual">Manual</option></select>
+      </label>
+      <div class="toolbar-divider"></div>
+      <div class="transport" aria-label="Playback controls">
+        <button type="button" class="button primary" id="runBtn">Run simulation</button>
+        <button type="button" class="button secondary" id="stepBtn" title="Advance a single simulation time step">Step</button>
+        <button type="button" class="button secondary" id="resetBtn">Reset</button>
+      </div>
+      <label class="control-label rate">
+        <span>Speed</span>
+        <select id="speedSelect" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      </label>
+      <div class="toolbar-spacer"></div>
+      <a class="guide-link" href="./guide.html">Engineering guide</a>
+    </nav>
+
+    <main class="workspace">
+      <section class="main-grid" aria-label="Live simulator">
+        <article class="panel map-panel">
+          <header class="panel-header">
+            <div>
+              <div class="section-label">Navigation</div>
+              <h2>Robot environment</h2>
+            </div>
+            <div class="legend" aria-label="Map legend">
+              <span><i class="legend-symbol robot-symbol"></i>Robot</span>
+              <span><i class="legend-symbol goal-symbol"></i>Goal</span>
+              <span><i class="legend-symbol path-symbol"></i>Path</span>
+              <span><i class="legend-symbol lidar-symbol"></i>LiDAR</span>
+            </div>
+          </header>
+          <div class="map-area">
+            <canvas id="mapCanvas" width="960" height="640" aria-label="Live robot environment map. Click to set a navigation goal or add obstacles."></canvas>
+          </div>
+          <div class="map-footer">
+            <label class="tool-selector"><span>Map click</span><select id="toolSelect"><option value="goal">Set goal</option><option value="obstacle">Edit obstacles</option></select></label>
+            <div class="map-toggles">
+              <label class="toggle"><input type="checkbox" id="showLidar" checked><span>LiDAR</span></label>
+              <label class="toggle"><input type="checkbox" id="showPath" checked><span>Path</span></label>
+              <label class="toggle"><input type="checkbox" id="showTrail" checked><span>Trail</span></label>
+            </div>
+            <button type="button" class="button secondary compact" id="replanBtn">Replan path</button>
+          </div>
+        </article>
+
+        <aside class="sidebar">
+          <article class="panel mission-panel">
+            <header class="panel-header"><div><div class="section-label">Mission</div><h2>Navigation controller</h2></div></header>
+            <div class="panel-body">
+              <p id="missionDescription" class="mission-description">Navigate to the target while avoiding obstacles.</p>
+              <div class="mission-stats">
+                <div class="stat-card"><span>Target position</span><strong id="goalText">—</strong></div>
+                <div class="stat-card"><span>Planned distance</span><strong id="pathLength">—</strong></div>
+              </div>
+              <div class="separator"></div>
+              <h3>Manual drive</h3>
+              <div class="drive-layout">
+                <div class="dpad" aria-label="Manual directional controls">
+                  <button type="button" class="drive-btn forward" data-drive="forward" aria-label="Drive forward">▲</button>
+                  <button type="button" class="drive-btn left" data-drive="left" aria-label="Turn left">◀</button>
+                  <button type="button" class="drive-btn stop" id="stopBtn" aria-label="Stop motion"><span aria-hidden="true">■</span></button>
+                  <button type="button" class="drive-btn right" data-drive="right" aria-label="Turn right">▶</button>
+                  <button type="button" class="drive-btn back" data-drive="back" aria-label="Drive backward">▼</button>
+                </div>
+                <p class="drive-help">Hold a direction in Manual mode. Use arrow keys or WASD.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel parameters-panel">
+            <header class="panel-header"><div><div class="section-label">Configuration</div><h2>Robot &amp; sensor</h2></div></header>
+            <div class="panel-body parameter-list">
+              <label for="maxSpeed" class="param-header"><span>Max linear speed</span><output id="maxSpeedValue">1.6 m/s</output></label>
+              <input id="maxSpeed" type="range" min="0.3" max="3" step="0.1" value="1.6">
+              <label for="sensorRange" class="param-header"><span>LiDAR range</span><output id="sensorRangeValue">6.0 m</output></label>
+              <input id="sensorRange" type="range" min="2" max="9" step="0.5" value="6">
+              <label for="sensorNoise" class="param-header"><span>Sensor noise</span><output id="sensorNoiseValue">0.02 m</output></label>
+              <input id="sensorNoise" type="range" min="0" max="0.25" step="0.01" value="0.02">
+              <div class="parameter-note"><span>Nearest return</span><strong id="rangeText">—</strong></div>
+            </div>
+          </article>
+
+          <article class="panel benchmark-panel">
+            <header class="panel-header"><div><div class="section-label">Experiment</div><h2>Autonomy benchmark</h2></div></header>
+            <div class="panel-body">
+              <p>Compare navigation performance across the available environments.</p>
+              <button type="button" class="button benchmark-button" id="benchmarkBtn">Run benchmark</button>
+              <div id="benchmarkResults" class="benchmark-results" aria-live="polite"></div>
+            </div>
+          </article>
+        </aside>
+      </section>
+
+      <section class="panel telemetry-panel" aria-label="Robot telemetry">
+        <header class="panel-header">
+          <div><div class="section-label">State estimation</div><h2>Live telemetry</h2></div>
+          <span class="subtle-label">Differential drive model</span>
+        </header>
+        <div class="telemetry-grid">
+          <div class="telemetry-cell"><div class="metric-label">Position X</div><strong id="posX">0.00 m</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Position Y</div><strong id="posY">0.00 m</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Heading</div><strong id="heading">0°</strong></div>
+          <div class="telemetry-cell accent"><div class="metric-label">Linear velocity</div><strong id="speed">0.00 m/s</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Angular velocity</div><strong id="angular">0.00 rad/s</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Left wheel</div><strong id="wheelLeft">0.00</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Right wheel</div><strong id="wheelRight">0.00</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Travel distance</div><strong id="distance">0.00 m</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Collisions</div><strong id="collisions">0</strong></div>
+          <div class="telemetry-cell"><div class="metric-label">Battery</div><strong id="battery">100%</strong></div>
+        </div>
+      </section>
+
+      <section class="analysis-grid" aria-label="Mapping and diagnostics">
+        <article class="panel occupancy-panel">
+          <header class="panel-header"><div><div class="section-label">Mapping</div><h2>Occupancy grid</h2></div></header>
+          <div class="map-area occupancy-area"><canvas id="occupancyCanvas" width="480" height="320" aria-label="Occupancy map constructed from the robot's LiDAR readings"></canvas></div>
+          <div class="occupancy-legend"><span><i class="occupancy-unknown"></i>Unknown</span><span><i class="occupancy-free"></i>Free</span><span><i class="occupancy-obstacle"></i>Occupied</span></div>
+        </article>
+
+        <article class="panel diagnostics-panel">
+          <header class="panel-header"><div><div class="section-label">Dynamics</div><h2>Velocity history</h2></div></header>
+          <div class="chart-wrap">
+            <canvas id="speedCanvas" width="540" height="260" aria-label="Robot linear velocity history"></canvas>
+          </div>
+          <div class="chart-footer"><span><i class="legend-symbol robot-symbol"></i>Robot speed</span><span>Simulation time</span></div>
+        </article>
+
+        <article class="panel log-panel">
+          <header class="panel-header"><div><div class="section-label">Diagnostics</div><h2>Event log</h2></div></header>
+          <div class="event-log" id="eventLog" role="log" aria-live="polite"><div class="log-entry"><span class="log-time">00:00</span> Engine initialized.</div></div>
+        </article>
+      </section>
+
+      <details class="panel help-panel">
+        <summary>Controls &amp; simulation guide</summary>
+        <div class="help-content">
+          <div><h3>Autonomous navigation</h3><p>Select an environment, click a target on the map, then press Run. The planner finds a collision-aware route and the controller follows it.</p></div>
+          <div><h3>Manual experiments</h3><p>Switch to Manual mode, run the simulation, and hold directional buttons or use arrow keys. Adjust speed, range, or noise to observe the effect on sensor and map output.</p></div>
+          <div><h3>Evaluate performance</h3><p>Toggle obstacle editing to change the environment. Replan if needed, observe telemetry and the occupancy map, then export results or compare environments using the benchmark.</p></div>
+        </div>
+      </details>
+    </main>
+    <footer class="app-footer">AURA Robotics Lab <span>·</span> Software-only simulation <span>·</span> No physical hardware required</footer>
+  </div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

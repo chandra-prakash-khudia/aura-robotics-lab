@@ -1,0 +1,13 @@
+import {readFileSync, existsSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const html=readFileSync(new URL('./dist/index.html',import.meta.url),'utf8');
+const app=readFileSync(new URL('./dist/app.mjs',import.meta.url),'utf8');
+const ids=[...html.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map(m=>m[1]);
+assert.equal(ids.length,new Set(ids).size,'duplicate HTML IDs');
+const required='worldSelect runBtn resetBtn stepBtn speedSelect modeSelect toolSelect mapCanvas occupancyCanvas speedCanvas simStatus simTime posX posY heading speed angular wheelLeft wheelRight distance collisions battery goalText pathLength rangeText showLidar showTrail showPath maxSpeed sensorRange sensorNoise maxSpeedValue sensorRangeValue sensorNoiseValue stopBtn replanBtn exportBtn eventLog missionDescription benchmarkBtn benchmarkResults'.split(' ');
+for(const id of required) assert.ok(ids.includes(id), 'missing UI control: '+id);
+for (const dir of ['forward','back','left','right']) assert.match(html,new RegExp('data-drive=["\\\']'+dir+'["\\\']'));
+for (const filename of ['style.css','app.mjs','engine.mjs']) assert.ok(existsSync(new URL('./dist/'+filename,import.meta.url)),'missing '+filename);
+assert.match(html,/app\.mjs/);
+assert.match(app,/engine\.mjs/);
+console.log('HTML contract and static dependencies: PASS ('+required.length+' required controls).');
