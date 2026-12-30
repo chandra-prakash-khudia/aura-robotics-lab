@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {advanceWheels} from './dist/motor.mjs';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9, a+' != '+b);
+const opt={wheelbase:.46,maxWheelSpeed:1.2,maxWheelAccel:2};
+let w=advanceWheels(0,0,1,0,.1,opt);
+near(w.left,.2);near(w.right,.2);near(w.v,.2);near(w.omega,0);
+w=advanceWheels(0,0,0,2,.1,opt);
+near(w.left,.2);near(w.right,-.2);near(w.omega,.4/.46);
+w=advanceWheels(0,0,2,2,2,opt);
+near(w.left,1.2);near(w.right,1.2*(2-.46)/(2+.46));
+near(w.omega/w.v,1);
+w=advanceWheels(.8,.8,-1,0,.1,opt);
+near(w.left,.6);near(w.right,.6);
+assert.deepEqual(advanceWheels(.8,.6,1,0,0,opt),{left:.8,right:.6,v:.7,omega:(.8-.6)/.46});
+assert.throws(()=>advanceWheels(0,0,NaN,0,.1,opt),RangeError);
+console.log('Drivetrain: acceleration, polarity, saturation, reversal and validation PASS');
