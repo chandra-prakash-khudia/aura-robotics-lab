@@ -1,0 +1,19 @@
+# An AURA-only worker image. Build with tools/ as the context.
+FROM node:24-bookworm-slim
+ARG CODEX_VERSION=0.177.4
+ARG AURA_REF=main
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git python3 ca-certificates bubblewrap \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install --global --no-audit --no-fund "@openai/codex@${CODEX_VERSION}" \
+    && install -d -o node -g node /srv/aura-workers /opt/aura /opt/aura-template
+COPY --chmod=0555 workerctl.py container_worker.py /opt/aura/
+USER node
+ENV HOME=/home/node
+WORKDIR /srv/aura-workers
+# No hosts, credentials or personal files are copied into this image.
+RUN git init -q /opt/aura-template \
+    && git -C /opt/aura-template remote add origin https://github.com/chandra-prakash-khudia/aura-robotics-lab.git \
+    && git -C /opt/aura-template fetch --depth 1 origin "${AURA_REF}" \
+    && git -C /opt/aura-template checkout -q --detach FETCH_HEAD
+ENTRYPOINT ["python3", "/opt/aura/container_worker.py"]
