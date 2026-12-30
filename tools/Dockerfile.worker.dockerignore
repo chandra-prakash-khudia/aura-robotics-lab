@@ -1,0 +1,4 @@
+*
+!Dockerfile.worker
+!workerctl.py
+!container_worker.py
