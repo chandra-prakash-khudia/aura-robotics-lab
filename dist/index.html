@@ -110,6 +110,10 @@
               <input id="sensorRange" type="range" min="2" max="9" step="0.5" value="6">
               <label for="sensorNoise" class="param-header"><span>Sensor noise</span><output id="sensorNoiseValue">0.02 m</output></label>
               <input id="sensorNoise" type="range" min="0" max="0.25" step="0.01" value="0.02">
+              <label for="motorMode" class="param-header">Drivetrain model</label>
+              <select id="motorMode"><option value="ideal">Ideal (instant velocity)</option><option value="limited">Acceleration-limited</option></select>
+              <label for="mapMode" class="param-header">Mapping model</label>
+              <select id="mapMode"><option value="instant">Immediate observations</option><option value="probabilistic">Probabilistic log odds</option></select>
               <div class="parameter-note"><span>Nearest return</span><strong id="rangeText">—</strong></div>
             </div>
           </article>

@@ -30,12 +30,13 @@
 <section class="panel"><h2>3. LiDAR and occupancy mapping</h2>
 <p>The virtual range sensor sends rays into the world. Each ray reports a distance to the nearest obstacle, capped at the configured range. The occupancy view marks observed empty space and obstacle intersections, while areas outside the observations remain unknown.</p>
 <div class="formula">x<sub>hit</sub> = x + r·cos(φ)<br>y<sub>hit</sub> = y + r·sin(φ)</div>
+<p>Choose <strong>Probabilistic log odds</strong> in Robot &amp; sensor. Each scan contributes bounded confidence: occupied hits add evidence and traversed free cells subtract it. Repeated observations are required to resolve uncertainty; switching modes clears the map.</p>
 <p><strong>Important:</strong> AURA knows the robot's pose and its ground-truth obstacles for planning. The sensor-derived map is useful for learning, but is not full SLAM. Real SLAM must estimate both pose and map from imperfect measurements.</p>
 </section>
 <section class="panel"><h2>4. Experiments to run</h2>
 <div class="layout">
 <article class="lab"><h3>Navigation baseline</h3><p>Run each environment using the default settings and the benchmark tool.</p><p><strong>Record:</strong> mission outcome, distance, completion time and collisions.</p></article>
-<article class="lab"><h3>Control sensitivity</h3><p>Repeat the same mission with two maximum-speed settings.</p><p><strong>Compare:</strong> path tracking, peak speed and completion time.</p></article>
+<article class="lab"><h3>Control sensitivity</h3><p>Repeat the same mission with ideal and acceleration-limited drivetrain models. Try manual mode and observe the speed ramp.</p><p><strong>Compare:</strong> path tracking, peak speed and completion time.</p></article>
 <article class="lab"><h3>Sensor degradation</h3><p>Increase LiDAR noise or lower the range. Keep the mission constant.</p><p><strong>Observe:</strong> how the occupancy view changes. Planning uses ground truth, so do not treat this as a test of SLAM robustness.</p></article>
 <article class="lab"><h3>Manual driving</h3><p>Switch to manual mode and compare wheel speeds for forward motion, left turns and right turns.</p><p><strong>Explain:</strong> how differential drive produces angular velocity.</p></article>
 </div></section>

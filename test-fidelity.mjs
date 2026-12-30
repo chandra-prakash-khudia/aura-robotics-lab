@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {Simulation, WORLD_PRESETS} from './dist/engine.mjs';
+const s=new Simulation('open');
+s.setConfig({maxSpeed:1,motorMode:'limited',mapMode:'probabilistic',sensorNoise:0});
+assert.equal(s.grid.logOdds.length,55*35);
+s.step(.04,{mode:'manual',throttle:1,steer:0});
+assert.ok(Math.abs(s.state.v-.1)<1e-9);
+s.step(.04,{mode:'manual',throttle:1,steer:0});
+assert.ok(Math.abs(s.state.v-.2)<1e-9);
+for(let i=0;i<10;i++)s.step(.04,{mode:'manual',throttle:1,steer:0});
+assert.ok(s.grid.values.some(v=>v===0));
+assert.ok(s.grid.values.some(v=>v===1));
+assert.ok(s.grid.logOdds.every(v=>Number.isFinite(v)&&Math.abs(v)<=4));
+const pose={x:s.state.x,y:s.state.y};
+s.setConfig({mapMode:'instant'});
+assert.equal(s.grid.logOdds,undefined);
+assert.equal(s.state.x,pose.x);assert.equal(s.state.y,pose.y);
+s.setConfig({mapMode:'probabilistic'});
+assert.ok(s.grid.logOdds instanceof Float64Array);
+s.reset();
+assert.equal(s.state.t,0);assert.equal(s.state.left,0);assert.equal(s.config.motorMode,'limited');
+for(const world of WORLD_PRESETS){
+ const sim=new Simulation(world.id);
+ sim.setConfig({motorMode:'limited',mapMode:'probabilistic'});
+ for(let i=0;i<5000&&!sim.state.reached;i++)sim.step(.04,{mode:'auto'});
+ console.log(world.id,sim.state.reached?'goal reached':'not reached',sim.state.t.toFixed(1),'s',sim.state.collisions,'collisions');
+ assert.equal(sim.state.reached,true,world.id+' limited drive mission');
+ assert.equal(sim.state.collisions,0,world.id+' limited drive collision');
+}
+console.log('Fidelity modes: integration and four missions PASS');

@@ -156,7 +156,7 @@ function planAndLog(prefix = 'Route') {
   return ok;
 }
 function syncConfig() {
-  for (const id of ['maxSpeed', 'sensorRange', 'sensorNoise']) {
+  for (const id of ['maxSpeed', 'sensorRange', 'sensorNoise', 'motorMode', 'mapMode']) {
     const input = $(id);
     input.value = sim.config[id];
   }
@@ -550,7 +550,7 @@ function exportTelemetry() {
     state: sim.state,
     path: sim.path,
     trail: sim.trail,
-    occupancy: { ...sim.grid, values: Array.from(sim.grid.values) },
+    occupancy: { ...sim.grid, values: Array.from(sim.grid.values), ...(sim.grid.logOdds ? {logOdds:Array.from(sim.grid.logOdds)} : {}) },
     lastLidarScan: sim.lidar,
     samples,
     events,
@@ -689,6 +689,14 @@ for (const id of ['maxSpeed', 'sensorRange', 'sensorNoise']) {
     dirty = true;
   });
   $(id).addEventListener('change', () => appendLog(`${({maxSpeed:'Maximum speed',sensorRange:'LiDAR range',sensorNoise:'Sensor noise'})[id]} updated.`));
+}
+for (const id of ['motorMode', 'mapMode']) {
+  $(id).addEventListener('change', () => {
+    sim.setConfig({[id]: $(id).value});
+    appendLog(`${id === 'motorMode' ? 'Drivetrain' : 'Mapping'} model: ${$(id).selectedOptions[0].textContent}.`);
+    dirty = true;
+    updateTelemetry();
+  });
 }
 mapCanvas.addEventListener('pointermove', e => { hoverPoint = pointFromEvent(e); dirty = true; });
 mapCanvas.addEventListener('pointerleave', () => { hoverPoint = null; dirty = true; });

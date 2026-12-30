@@ -15,4 +15,7 @@ jobs:
       - run: node test-engine.mjs
       - run: node test-extended.mjs
       - run: node test-quality.mjs
+      - run: node test-motor.mjs
+      - run: node test-occupancy.mjs
+      - run: node test-fidelity.mjs
       - run: node check-integration.mjs

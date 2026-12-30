@@ -1,4 +1,6 @@
 // AURA Robotics Lab: dependency-free deterministic 2D rover simulator.
+import {advanceWheels} from "./motor.mjs";
+import {createOccupancy,integrateScan} from "./occupancy.mjs";
 // World units: metres; x right, y down; radians clockwise from +x.
 export const ROBOT_RADIUS = 0.28;
 export const WHEELBASE = 0.46;
@@ -30,7 +32,7 @@ export const WORLD_PRESETS = [
     obstacles:[box(4.7,5.6,2.1,2.8),box(9,2.1,2.4,2.2),box(9.7,8.3,1.5,3.2),box(14.7,4.2,2,3.1),box(17.5,9.8,2,2.3)]}
 ];
 
-const DEFAULT_CONFIG = {maxSpeed:1.4,maxOmega:2.8,sensorRange:6,sensorNoise:0.025};
+const DEFAULT_CONFIG = {maxSpeed:1.4,maxOmega:2.8,sensorRange:6,sensorNoise:0.025,motorMode:"ideal",mapMode:"instant"};
 function circleHitsRect(x,y,r,obstacle) {
   const nx=clamp(x,obstacle.x,obstacle.x+obstacle.w);
   const ny=clamp(y,obstacle.y,obstacle.y+obstacle.h);
@@ -133,7 +135,7 @@ export class Simulation {
     this.state={x,y,theta,v:0,omega:0,left:0,right:0,t:0,distance:0,collisions:0,battery:100,reached:false,
       odomX:x,odomY:y,odomTheta:theta,leftTicks:0,rightTicks:0};
     const cols=Math.ceil(this.world.width/CELL),rows=Math.ceil(this.world.height/CELL);
-    this.grid={cols,rows,cell:CELL,values:new Int8Array(cols*rows).fill(-1)};
+    this.grid=this.config.mapMode==="probabilistic"?createOccupancy(cols,rows,CELL):{cols,rows,cell:CELL,values:new Int8Array(cols*rows).fill(-1)};
     this.trail=[{x,y}];this.path=[];this.lidar=[];
     this._waypoint=1;this._lastMode='auto';this._contact=false;
     this._lastScan=-Infinity;this._randomSeed=0x09a12026;this._leftEncoder=0;this._rightEncoder=0;
@@ -143,6 +145,12 @@ export class Simulation {
   setConfig(partial={}){
     const limits={maxSpeed:[0.1,3],maxOmega:[.3,6],sensorRange:[.8,12],sensorNoise:[0,.4]};
     for(const k in limits)if(Number.isFinite(Number(partial[k])))this.config[k]=clamp(Number(partial[k]),...limits[k]);
+    if(partial.motorMode==="ideal"||partial.motorMode==="limited")this.config.motorMode=partial.motorMode;
+    if((partial.mapMode==="instant"||partial.mapMode==="probabilistic")&&partial.mapMode!==this.config.mapMode){
+      this.config.mapMode=partial.mapMode;
+      const {cols,rows,cell}=this.grid;
+      this.grid=partial.mapMode==="probabilistic"?createOccupancy(cols,rows,cell):{cols,rows,cell,values:new Int8Array(cols*rows).fill(-1)};
+    }
     this._sense();
   }
   setGoal(x,y){
@@ -186,13 +194,14 @@ export class Simulation {
       const measured=clamp(ray.dist+(ray.hit?noise*(this._rand()+this._rand()+this._rand()-1.5):0),0,range);
       const dx=Math.cos(angle),dy=Math.sin(angle),endX=s.x+dx*measured,endY=s.y+dy*measured;
       this.lidar.push({angle,dist:measured,hit:ray.hit,endX,endY});
+      if(this.config.mapMode==="probabilistic")continue;
       const stop=Math.max(0,measured-(ray.hit?cell*.55:0));
       for(let d=0;d<=stop;d+=cell*.45)mark(s.x+dx*d,s.y+dy*d,0);
       if(!ray.hit)mark(endX,endY,0);
       else endpoints.push({x:clamp(endX+dx*.06,0,this.world.width-1e-5),y:clamp(endY+dy*.06,0,this.world.height-1e-5)});
     }
-    for(const p of endpoints)mark(p.x,p.y,1);
-    mark(s.x,s.y,0);
+    if(this.config.mapMode==="probabilistic")integrateScan(this.grid,s,this.lidar,this.world.width,this.world.height);
+    else{for(const p of endpoints)mark(p.x,p.y,1);mark(s.x,s.y,0);}
     this._lastScan=s.t;
   }
   _automatic(){
@@ -225,6 +234,10 @@ export class Simulation {
         this.status='Manual control';
       }else [v,w]=this._automatic();
       if(s.battery<=0){v=w=0;this.status='Battery depleted';}
+      else if(this.config.motorMode==="limited"&&!(mode==='auto'&&s.reached)){
+        const driven=advanceWheels(s.left,s.right,v,w,h,{wheelbase:WHEELBASE});
+        v=driven.v;w=driven.omega;
+      }
       const th=wrap(s.theta+w*h);
       // Exact differential-drive arc integration (straight-line special case).
       let nx=s.x,ny=s.y;
