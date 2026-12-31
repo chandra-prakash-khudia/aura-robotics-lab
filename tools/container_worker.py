@@ -71,6 +71,7 @@ def smoke(role, work):
     finally:
         probe_home.unlink(missing_ok=True)
         probe_work.unlink(missing_ok=True)
+    print(json.dumps({"worker": role, "stage": "sandbox_probe_passed"}), flush=True)
     run(["python3", "/opt/aura/workerctl.py", "--worker", role,
          "--workspace", str(work), "--task", "Smoke test only",
          "--output", str(work.parent / "smoke.jsonl")], work, timeout=20)
@@ -121,13 +122,37 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.mode == "dispatch" and (not a.task.strip() or not 1 <= a.timeout <= 86400):
         p.error("dispatch needs a non-secret task and valid timeout")
+    stage = "checkout"
+    print(json.dumps({"worker": a.worker, "stage": "checkout_start"}), flush=True)
     try:
         work = checkout(a.worker)
+        print(json.dumps({"worker": a.worker, "stage": "checkout_ready"}), flush=True)
+        stage = "smoke"
         smoke(a.worker, work)
-        return dispatch(a, work) if a.mode == "dispatch" else 0
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        # Preflight runs before a token is even read. Report actionable but
+        # sanitized diagnostics; do not return arguments, env, or subprocess output.
+        failure = {"worker": a.worker, "status": "runner_failed", "stage": stage,
+                   "error_type": type(exc).__name__}
+        if isinstance(exc, OSError):
+            failure["errno"] = exc.errno
+            failure["detail"] = exc.strerror
+        elif isinstance(exc, subprocess.CalledProcessError):
+            failure["exit_code"] = exc.returncode
+        elif isinstance(exc, subprocess.TimeoutExpired):
+            failure["detail"] = "preflight timeout"
+        elif isinstance(exc, RuntimeError):
+            failure["detail"] = str(exc)
+        print(json.dumps(failure), flush=True)
+        return 1
+    if a.mode == "smoke":
+        return 0
+    try:
+        return dispatch(a, work)
     except (OSError, RuntimeError, subprocess.SubprocessError):
-        # Do not relay raw error output from an authenticated Codex process.
-        print(json.dumps({"worker": a.worker, "status": "runner_failed"}), flush=True)
+        # After consuming a credential, never relay exception details.
+        print(json.dumps({"worker": a.worker, "status": "runner_failed",
+                          "stage": "dispatch"}), flush=True)
         return 1
 
 
