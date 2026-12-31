@@ -1,6 +1,6 @@
 # AURA Robotics Lab
 
-A software-only robotics workbench for learning and experimenting with a differential-drive mobile robot. The simulator runs locally in the browser using a deterministic physics loop and no external dependencies.
+A software-only robotics and virtual hardware workbench. Explore a differential-drive rover and a configurable 3D quadrotor in deterministic physics experiments with no external runtime dependencies. See the [simulator architecture and roadmap](docs/SIMULATOR-ARCHITECTURE.md).
 
 ## Run locally
 
@@ -9,7 +9,7 @@ From the project root:
 python3 -m http.server 8080 --directory dist
 ```
 
-Open http://localhost:8080. The hosted version does not require a server setup by its users.
+Open http://localhost:8080 for the rover or http://localhost:8080/quad.html for the quadrotor.
 
 Run engine tests:
 ```sh
@@ -36,6 +36,8 @@ node test-motor.mjs
 node test-occupancy.mjs
 node test-fidelity.mjs
 node check-integration.mjs
+node test-quad.mjs
+node test-quad-ui.mjs
 ```
 
 ## Experiments
@@ -47,8 +49,16 @@ node check-integration.mjs
 5. **Manual control:** Drive a differential-drive robot and compare the two wheel speeds when turning.
 6. **Instrumentation:** Export mission data and analyze pose, distance, collisions and runtime outside the simulator.
 
+## 3D Quadrotor Lab
+
+Open the **3D Quadrotor Lab** from the rover toolbar. Configure mass, arm length, maximum thrust, yaw reaction coefficient, drag and ground clearance; adjust four rotor speed fractions individually or collectively; run, pause and step at 120 Hz; orbit and zoom the scene; inspect live state and export a JSON snapshot. The hover, free-fall, motor-failure and underpowered presets demonstrate consequences of the model without a flight controller.
+
+The quadrotor core (`dist/quad.mjs`) integrates 3D translation and orientation in SI units. Gravity is 9.80665 m/s²; ideal rotor thrust is proportional to squared normalized motor speed. Force telemetry excludes contact impulses. The world frame is east/north/up and the body frame forward/left/up; quaternions are body-to-world [w,x,y,z]. A flat, inelastic floor and tangential friction approximate ground contact. Rotor airflow, mesh collision, tipping contacts, motors, batteries, electrical circuits, sensors and feedback stabilization are not yet modeled. Hover from a perfectly level initial state is open-loop, not autonomous stabilization.
+
+Tests verify no-drag free fall, ideal hover, thrust and torque signs, angular dynamics, contact and deterministic replay, plus camera projection, timing and markup.
+
 ## Modeling assumptions and limitations
 
-AURA uses a planar kinematic robot and simplified collision/range sensor models. The navigation planner has access to the ground-truth obstacle geometry. The occupancy grid is a sensor-based visualization, not a complete unknown-map SLAM implementation; no neural network, ROS 2 runtime, camera images, motor electrical model or physical drivetrain is simulated. It is intentionally a starting point before integrating a higher-fidelity physics or robotics middleware stack.
+The rover lab uses a planar kinematic robot and simplified collision/range sensor models. The navigation planner has access to the ground-truth obstacle geometry. The occupancy grid is a sensor-based visualization, not a complete unknown-map SLAM implementation; no neural network, ROS 2 runtime, camera images, motor electrical model or physical drivetrain is simulated. It is intentionally a starting point before integrating a higher-fidelity physics or robotics middleware stack.
 
 The simulator has no external APIs, accounts, or paid runtime dependencies; benchmark data is computed locally. Use this platform as a learning and algorithm-development tool, not as proof that code is safe to deploy on a physical robot.
