@@ -11,9 +11,21 @@ TEMPLATE = Path("/opt/aura-template")
 ORIGIN = "https://github.com/chandra-prakash-khudia/aura-robotics-lab.git"
 ROLES = ("qa", "drivetrain", "mapping")
 PATH = "/usr/local/bin:/usr/bin:/bin"
+HOME = Path("/home/node")
 
 
-def clean_env(home=Path("/home/node")):
+def prepare_codex_home(home=HOME):
+    # The CLI requires CODEX_HOME to exist before initialization.
+    # Never use a host-mounted profile or an existing user auth directory.
+    codex_home = home / ".codex"
+    codex_home.mkdir(mode=0o700, exist_ok=True)
+    if codex_home.is_symlink() or not codex_home.is_dir():
+        raise RuntimeError("unsafe Codex home directory")
+    codex_home.chmod(0o700)
+    return codex_home
+
+
+def clean_env(home=HOME):
     return {"PATH": PATH, "HOME": str(home), "CODEX_HOME": str(home / ".codex"),
             "GIT_CONFIG_NOSYSTEM": "1"}
 
@@ -33,6 +45,8 @@ def checkout(role):
 
 def smoke(role, work):
     # No authentication needed. No model request is allowed in the smoke check.
+    prepare_codex_home()
+    print(json.dumps({"worker": role, "stage": "codex_home_ready"}), flush=True)
     run(["codex", "--version"], work, timeout=20)
     # Test actual sandbox initialization and write boundaries. A writable home
     # directory is deliberately outside the worktree; the sandbox must deny it.
