@@ -30,10 +30,16 @@ if [ -n "${SSH_AUTH_SOCK:-}" ]; then
   echo "Refusing forwarded SSH agent" >&2; exit 3
 fi
 echo "AURA VM: no host filesystem mounts or forwarded SSH agent detected"
-sudo -n apt-get update
-sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates git python3 nodejs npm bubblewrap util-linux
-sudo -n npm install --global --no-audit --no-fund "@openai/codex@$version"
+# A failed smoke test need not download already installed dependencies again.
+missing=0
+for tool in git python3 node npm bwrap unshare; do
+  command -v "$tool" >/dev/null 2>&1 || missing=1
+done
+if [ "$missing" = 1 ]; then
+  sudo -n apt-get update
+  sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ca-certificates git python3 nodejs npm bubblewrap util-linux
+fi
 
 # The Lima SSH management user is not the agent. Create a separate non-sudo
 # worker user matching the existing runner's paths.
@@ -51,8 +57,11 @@ sudo -n install -d -o node -g node -m 0755 /opt/aura-template
 
 # No host config, SSH keys, or API credentials enter the worker's environment.
 worker() {
-  sudo -n -u node env -i HOME=/home/node PATH=/usr/local/bin:/usr/bin:/bin "$@"
+  sudo -n -u node env -i HOME=/home/node CODEX_HOME=/home/node/.codex PATH=/usr/local/bin:/usr/bin:/bin "$@"
 }
+if ! worker codex --version 2>/dev/null | grep -Fxq "codex-cli $version"; then
+  sudo -n npm install --global --no-audit --no-fund "@openai/codex@$version"
+fi
 if [ ! -d /opt/aura-template/.git ]; then
   worker git init -q /opt/aura-template
   worker git -C /opt/aura-template remote add origin "$origin"
