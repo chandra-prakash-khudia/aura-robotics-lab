@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aircraft assembly · AURA Robotics Lab</title>
+  <link rel="stylesheet" href="./builder.css">
+  <script type="module" src="./builder-app.mjs"></script>
+</head>
+<body>
+<header>
+  <strong>AURA <span>Robotics Lab</span></strong>
+  <nav><a href="./index.html">Rover</a><a href="./quad.html">Quad flight lab ↗</a></nav>
+</header>
+<main>
+  <div class="toolbar">
+    <h1>Aircraft assembly</h1>
+    <div class="actions">
+      <button id="blank">Start blank</button>
+      <button id="trainer">Load trainer</button>
+      <button id="open">Open JSON</button>
+      <input hidden type="file" accept=".json,application/json" id="file" aria-label="Open aircraft build">
+      <button id="save" disabled>Save JSON</button>
+    </div>
+  </div>
+  <div id="message" role="alert"></div>
+  <div class="bench">
+    <section>
+      <h2>Parts catalog</h2>
+      <label>Frame<select id="frame"></select></label>
+      <fieldset>
+        <legend>Rotor mounts</legend>
+        <label>FL · Front left<select id="FL"></select></label>
+        <label>FR · Front right<select id="FR"></select></label>
+        <label>RR · Rear right<select id="RR"></select></label>
+        <label>RL · Rear left<select id="RL"></select></label>
+      </fieldset>
+      <label>Battery<select id="battery"></select></label>
+      <label>Flight controller<select id="controller"></select></label>
+      <label>Payload (kg)<input id="payload" type="number" min="0" max="5" step="any" value="0" required></label>
+    </section>
+    <section class="drawing">
+      <h2>Mounting plan <small>Top view</small></h2>
+      <div class="plan" id="plan">
+        <div class="front">▲ Front</div>
+        <div class="mounts">
+          <button data-slot="FL">FL</button>
+          <button data-slot="FR">FR</button>
+          <button data-slot="RL">RL</button>
+          <button data-slot="RR">RR</button>
+        </div>
+        <div class="hub">
+          <button data-slot="frame">Frame</button>
+          <button data-slot="controller">Controller</button>
+          <button data-slot="battery">Battery</button>
+          <button data-slot="payload">Payload</button>
+        </div>
+      </div>
+      <p id="geometry"></p>
+      <p>Select a mount to edit its part. Dashed outlines mark empty slots.</p>
+    </section>
+    <section>
+      <h2>Flight check</h2>
+      <div aria-live="polite">
+        <strong id="status">Loading catalog…</strong>
+        <ul id="issues"></ul>
+      </div>
+      <dl>
+        <dt>Total mass</dt><dd id="mass">—</dd>
+        <dt>Thrust / weight</dt><dd id="ratio">—</dd>
+        <dt>Hover command</dt><dd id="hover">—</dd>
+        <dt>Battery metadata</dt><dd id="energy">—</dd>
+      </dl>
+      <button id="launch" disabled>Launch in flight lab →</button>
+      <h3>Component masses</h3>
+      <dl id="parts"></dl>
+    </section>
+  </div>
+  <footer>Illustrative parts only. Flight requires four identical rotors on a symmetric frame. Payload mounts at the center. Voltage and capacity are metadata only. Electrical behavior and part-specific inertia are not simulated.</footer>
+</main>
+</body>
+</html>

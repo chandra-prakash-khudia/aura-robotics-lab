@@ -9,7 +9,7 @@ From the project root:
 python3 -m http.server 8080 --directory dist
 ```
 
-Open http://localhost:8080 for the rover or http://localhost:8080/quad.html for the quadrotor.
+Open http://localhost:8080 for the rover http://localhost:8080/builder.html for the aircraft assembly bench, or http://localhost:8080/quad.html for the quadrotor.
 
 Run engine tests:
 ```sh
@@ -38,6 +38,9 @@ node test-fidelity.mjs
 node check-integration.mjs
 node test-quad.mjs
 node test-quad-ui.mjs
+node test-hardware.mjs
+node test-builder-ui.mjs
+node test-builder-integration.mjs
 ```
 
 ## Experiments
@@ -48,6 +51,12 @@ node test-quad-ui.mjs
 4. **Replanning:** Place an obstacle in the planned corridor and choose a new goal. Re-plan or reset if a route is blocked.
 5. **Manual control:** Drive a differential-drive robot and compare the two wheel speeds when turning.
 6. **Instrumentation:** Export mission data and analyze pose, distance, collisions and runtime outside the simulator.
+
+## Aircraft assembly bench
+
+Choose **Aircraft Builder** to start from empty mounting slots or load a trainer template. Select a frame, the four rotor models, a battery, flight controller and optional centered payload, and inspect component masses, total mass, thrust-to-weight and hover feasibility. Launch a complete assembly into the 3D flight lab with its derived physical parameters, or save and open a versioned build JSON file locally. The catalog contains illustrative component models rather than verified commercial parts. Mixed rotor models cannot launch because the current dynamics engine assumes four identical rotors. Battery voltage/capacity metadata is not an electrical simulation; frame-based drag and approximate symmetric inertia remain modeling assumptions.
+
+The assembly module is `dist/hardware.mjs`. Tests cover incomplete and invalid assemblies, mass aggregation, schema round trips, mounting-plan rendering, and compatibility with the quadrotor core across the catalog.
 
 ## 3D Quadrotor Lab
 

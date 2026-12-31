@@ -171,6 +171,22 @@ canvas.onkeydown=e=>{
     '+':[0,0,1.1],'=':[0,0,1.1],'-':[0,0,1/1.1]}
   if(Object.hasOwn(keys,e.key)){e.preventDefault();adjust(...keys[e.key])}
 }
-load(new QuadSimulation())
+// Accept only a complete set of numeric airframe parameters from the local builder.
+const params = new URLSearchParams(location.search)
+const keys = [...params.keys()]
+if (!keys.length) {
+  load(new QuadSimulation())
+} else {
+  try {
+    const names = fields.map(([key]) => key)
+    if (keys.length !== names.length || names.some(key => params.getAll(key).length !== 1 || !params.get(key).trim())) {
+      throw new Error('Incomplete or unexpected airframe parameters')
+    }
+    const config = Object.fromEntries(names.map(key => [key, Number(params.get(key))]))
+    load(new QuadSimulation(config), 'Assembled airframe loaded. Select an experiment or set motor speeds.')
+  } catch {
+    load(new QuadSimulation(), 'Invalid assembled-airframe parameters. Default airframe loaded instead.')
+  }
+}
 new ResizeObserver(render).observe(canvas)
 requestAnimationFrame(frame)
