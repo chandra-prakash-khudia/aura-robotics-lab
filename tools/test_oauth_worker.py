@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -31,8 +32,9 @@ class OAuthTest(unittest.TestCase):
     def test_permission_profile_has_no_legacy_or_network_access(self):
         args = oauth.cli_args(WS)
         self.assertIn('permissions.aura-oauth.extends=":workspace"', args)
-        self.assertIn('permissions.aura-oauth.filesystem."/home/node"="deny"', args)
-        self.assertIn('permissions.aura-oauth.filesystem."/proc"="deny"', args)
+        fs = next(a for a in args if a.startswith("permissions.aura-oauth.filesystem="))
+        self.assertEqual(tomllib.loads("rules=" + fs.split("=", 1)[1])["rules"],
+                         {"/home/node": "deny", "/proc": "deny"})
         self.assertIn('permissions.aura-oauth.network.enabled=false', args)
         self.assertIn('approval_policy="never"', args)
         self.assertNotIn("--sandbox", args)

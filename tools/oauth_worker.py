@@ -21,8 +21,9 @@ EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 PROFILE = [
     "-c", 'default_permissions="aura-oauth"',
     "-c", 'permissions.aura-oauth.extends=":workspace"',
-    "-c", 'permissions.aura-oauth.filesystem."/home/node"="deny"',
-    "-c", 'permissions.aura-oauth.filesystem."/proc"="deny"',
+    # CLI dotted overrides do not unquote individual key segments. Pass a
+    # TOML inline table so path keys are parsed as actual strings.
+    "-c", 'permissions.aura-oauth.filesystem={"/home/node"="deny", "/proc"="deny"}',
     "-c", 'permissions.aura-oauth.network.enabled=false',
     "-c", 'approval_policy="never"',
     "-c", 'shell_environment_policy.inherit="none"',
