@@ -13,6 +13,26 @@ import docker_worker
 
 
 class RunnerTests(unittest.TestCase):
+    def test_codex_home_created_and_owner_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            expected = home / ".codex"
+            self.assertFalse(expected.exists())
+            self.assertEqual(container_worker.prepare_codex_home(home), expected)
+            self.assertTrue(expected.is_dir())
+            self.assertEqual(expected.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(container_worker.clean_env(home)["CODEX_HOME"], str(expected))
+            self.assertEqual(container_worker.prepare_codex_home(home), expected)
+
+    def test_codex_home_symlink_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            target = home / "other"
+            target.mkdir()
+            (home / ".codex").symlink_to(target, target_is_directory=True)
+            with self.assertRaises(RuntimeError):
+                container_worker.prepare_codex_home(home)
+
     def test_smoke_run_has_no_mounts_or_credentials(self):
         args = docker_worker.run_args("aura-worker:local", "qa")
         self.assertEqual(args[:3], ["docker", "run", "--rm"])
