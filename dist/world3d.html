@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA · 3D Dynamics</title>
+<link rel="stylesheet" href="./world3d.css">
+<script type="module" src="./world3d-app.mjs"></script>
+</head>
+<body>
+<header><h1><span>◈ AURA</span> / 3D Dynamics</h1>
+<nav><a href="index.html">Rover</a><a href="quad.html">Quad</a><a href="builder.html">Builder</a></nav></header>
+<main>
+<section aria-label="Simulation">
+<div class="bar">
+<select id="preset" aria-label="Load preset"><option value="drop">Platform drop</option><option value="slide">Sliding sphere</option><option value="collision">Sphere collision</option><option disabled value="custom">Custom scene</option></select>
+<button class="primary" id="play">▶ Play</button><button id="step">Step</button><button id="reset">Reset</button>
+<output id="clock">—</output>
+</div>
+<div class="stage">
+<canvas tabindex="0" aria-label="3D simulation. Drag or use arrow keys to orbit. Scroll or press plus and minus to zoom."></canvas>
+<div class="camera"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+<small>Drag to orbit · Scroll to zoom</small>
+</div>
+<div class="stats">
+<div>Contacts<strong id="count">—</strong></div>
+<div>Kinetic energy<strong id="ke">—</strong></div>
+<div>Potential energy<strong id="pe">—</strong></div>
+</div>
+<details open><summary>Contact impulses · N·s</summary>
+<p><span>↗ Normal</span> · Arrows scale with normal impulse. Floor ID is 0.</p>
+<div id="contacts"></div></details>
+</section>
+<aside>
+<h2>Scene editor</h2>
+<p id="hint">Pause to edit. Applying changes restarts at tick zero.</p>
+<div role="alert" id="error"></div>
+<fieldset id="editor" disabled>
+<div class="row"><button id="box">+ Box</button><button id="sphere">+ Sphere</button></div>
+<div class="row"><select id="body" aria-label="Edit body"></select><button id="remove">Delete</button></div>
+<form id="edit">
+<div id="fields"></div>
+<h3>Materials</h3><div class="row" id="materials"></div>
+<div class="row"><button class="primary">Apply changes</button><button type="button" id="discard">Discard</button></div>
+</form>
+<h3>Scene JSON</h3>
+<div class="row"><button id="load">Import</button><button id="save">Export</button></div>
+<input hidden type="file" id="file" accept=".json,application/json">
+</fieldset>
+<p>Initial values in SI units. Boxes are static. Use half-extents from the center. Bodies may touch. Initial overlaps are rejected.</p>
+</aside>
+</main>
+</body></html>
