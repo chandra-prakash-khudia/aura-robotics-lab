@@ -40,6 +40,24 @@ class OAuthTest(unittest.TestCase):
         self.assertNotIn("--sandbox", args)
         self.assertIn('forced_chatgpt_workspace_id="'+WS+'"', args)
 
+    def test_probe_checks_outside_process_not_self_metadata(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            home, work = root / "auth", root / "work"
+            work.mkdir()
+            with patch.object(oauth, "AUTH_HOME", home), patch.object(
+                oauth.container_worker, "run"
+            ) as run:
+                oauth.probe("qa", work, WS)
+                command = run.call_args.args[0]
+                script = command[command.index("-c", command.index("sandbox")) + 1]
+                self.assertIn('/proc/$3/environ', script)
+                self.assertIn('/proc/$3/root$2', script)
+                self.assertIn('/proc/$3/fd/$4', script)
+                self.assertNotIn('/proc/self/status', script)
+                subprocess.run(["/bin/sh", "-n", "-c", script], check=True)
+                self.assertEqual(list(home.iterdir()), [])
+
     def test_oauth_job_has_no_token_in_payload(self):
         raw = json.dumps({"worker":"qa","stage":"oauth_read_denial_passed"}).encode()+b"\n"
         good = outcome("isolated_smoke_passed","oauth_identity_verified","review_patch_ready",raw=raw)
