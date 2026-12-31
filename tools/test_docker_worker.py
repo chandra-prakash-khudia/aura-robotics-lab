@@ -33,6 +33,15 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 container_worker.prepare_codex_home(home)
 
+    def test_native_sandbox_cli_command_keeps_workspace_policy(self):
+        args = container_worker.sandbox_probe_args(
+            "check", Path("/srv/aura-workers/qa/AURA/probe"), Path("/home/node/probe"))
+        self.assertEqual(args[args.index("sandbox") + 1:args.index("sandbox") + 4],
+                         ["--", "/bin/sh", "-c"])
+        self.assertIn('sandbox_mode="workspace-write"', args)
+        self.assertIn('sandbox_workspace_write.network_access=false', args)
+        self.assertNotIn("danger-full-access", args)
+
     def test_smoke_run_has_no_mounts_or_credentials(self):
         args = docker_worker.run_args("aura-worker:local", "qa")
         self.assertEqual(args[:3], ["docker", "run", "--rm"])
