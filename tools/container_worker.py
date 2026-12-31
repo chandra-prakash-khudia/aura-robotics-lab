@@ -43,6 +43,15 @@ def checkout(role):
     return target
 
 
+def sandbox_probe_args(script, probe_work, probe_home):
+    # Codex 0.177.4 auto-selects the platform; "linux" would be treated as
+    # the program to execute. Keep the exact same workspace-write policy.
+    return ["codex", "-c", 'sandbox_mode="workspace-write"',
+            "-c", 'sandbox_workspace_write.network_access=false',
+            "sandbox", "--", "/bin/sh", "-c", script, "probe",
+            str(probe_work), str(probe_home)]
+
+
 def smoke(role, work):
     # No authentication needed. No model request is allowed in the smoke check.
     prepare_codex_home()
@@ -56,10 +65,7 @@ def smoke(role, work):
               "if printf forbidden > \"$2\" 2>/dev/null; then exit 82; fi; "
               "test -f \"$1\"; rm -f \"$1\"")
     try:
-        run(["codex", "-c", 'sandbox_mode="workspace-write"',
-             "-c", 'sandbox_workspace_write.network_access=false',
-             "sandbox", "linux", "--", "/bin/sh", "-c", script, "probe",
-             str(probe_work), str(probe_home)], work, timeout=30)
+        run(sandbox_probe_args(script, probe_work, probe_home), work, timeout=30)
         if probe_home.exists() or probe_work.exists():
             raise RuntimeError("sandbox probe failed")
     finally:
