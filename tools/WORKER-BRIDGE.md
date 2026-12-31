@@ -93,7 +93,7 @@ that dedicated VM; no host auth profile is copied. A local app-server stdio
 account read verifies the email, and the CLI's forced workspace configuration
 restricts the login. An unauthenticated probe tests the actual custom
 permission profile: the project is writable, the credential directory and
-process metadata are unreadable, out-of-project writes are denied, and the
+external process credential paths are unreadable, out-of-project writes are denied, and the
 engine still works. Each OAuth job must pass the probe and account check.
 If either fails, stop, and do not fall back to weaker permissions or another
 account. The regular access-token mode is unchanged.

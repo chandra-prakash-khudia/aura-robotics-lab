@@ -25,7 +25,7 @@ STATUSES = {"dry_run", "started", "cli_ok", "cli_failed", "timeout", "interrupte
             "review_patch_ready", "bridge_guest_failed", "oauth_identity_verified"}
 STAGES = {"base_commit", "checkout_start", "checkout_ready",
           "codex_home_ready", "sandbox_probe_passed", "checkout", "smoke", "dispatch",
-          "oauth_read_denial_passed"}
+          "oauth_read_denial_passed", "oauth_probe_failed"}
 
 
 def private_dir(path):
