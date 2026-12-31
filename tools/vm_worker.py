@@ -76,6 +76,7 @@ fi
 sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/workerctl.py /opt/aura/workerctl.py
 sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/container_worker.py /opt/aura/container_worker.py
 sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/vm_job.py /opt/aura/vm_job.py
+sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/oauth_worker.py /opt/aura/oauth_worker.py
 
 # Preserve any prior role output rather than deleting it.
 archive_role() {

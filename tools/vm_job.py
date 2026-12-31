@@ -63,8 +63,10 @@ def export_patch(role):
 
 def main(argv=None):
     p = argparse.ArgumentParser(allow_abbrev=False)
-    p.add_argument("mode", choices=("run", "export"))
+    p.add_argument("mode", choices=("run", "export", "login-oauth", "run-oauth"))
     p.add_argument("worker", choices=ROLES)
+    p.add_argument("--workspace-id")
+    p.add_argument("--account")
     a = p.parse_args(argv)
     try:
         marker = Path("/opt/aura") / ("smoke-passed-" + a.worker)
@@ -72,6 +74,14 @@ def main(argv=None):
             raise RuntimeError("VM has no approved role preflight marker")
         if a.mode == "export":
             export_patch(a.worker)
+            return 0
+        if a.mode in ("login-oauth", "run-oauth"):
+            import oauth_worker
+            oauth_worker.validate_identity(a.workspace_id, a.account)
+        if a.mode == "login-oauth":
+            archive_role(a.worker)
+            oauth_worker.login(a.worker, a.workspace_id, a.account)
+            archive_role(a.worker)
             return 0
         line = sys.stdin.readline(MAX_JOB + 1)
         if len(line) > MAX_JOB or not line.endswith("\n"):
@@ -85,6 +95,10 @@ def main(argv=None):
         print(json.dumps({"worker": a.worker, "stage": "base_commit", "commit": commit}), flush=True)
         if job["kind"] == "smoke":
             return container_worker.main(["smoke", a.worker])
+        if a.mode == "run-oauth":
+            work = container_worker.checkout(a.worker)
+            container_worker.smoke(a.worker, work)
+            return oauth_worker.dispatch(a.worker, job, work, a.workspace_id, a.account)
         # The next stdin line is the designated token. container_worker reads it
         # only after the actual sandbox and regression smoke checks complete.
         return container_worker.main(["dispatch", a.worker,
