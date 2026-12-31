@@ -41,6 +41,8 @@ node test-quad-ui.mjs
 node test-hardware.mjs
 node test-builder-ui.mjs
 node test-builder-integration.mjs
+node test-world3d.mjs
+node test-world3d-ui.mjs
 ```
 
 ## Experiments
@@ -51,6 +53,10 @@ node test-builder-integration.mjs
 4. **Replanning:** Place an obstacle in the planned corridor and choose a new goal. Re-plan or reset if a route is blocked.
 5. **Manual control:** Drive a differential-drive robot and compare the two wheel speeds when turning.
 6. **Instrumentation:** Export mission data and analyze pose, distance, collisions and runtime outside the simulator.
+
+## 3D World and Contact Lab
+
+Open [World Lab](dist/world3d.html) to edit static axis-aligned boxes, dynamic spheres, material friction and restitution, run fixed-step gravity and contact experiments, inspect impulses and energy, and import/export scene JSON. The lab uses a standalone deterministic solver, not yet connected to drone or rover dynamics. Sphere–box and sphere–sphere contacts are discrete; there is no spin, arbitrary mesh collision, guaranteed stable stacking or general continuous collision detection. Tests cover analytic free fall, platform seams, 100-second elastic bounce, friction, repeatability, projection and UI contracts.
 
 ## Aircraft assembly bench
 

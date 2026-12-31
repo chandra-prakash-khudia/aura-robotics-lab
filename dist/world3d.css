@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:14px system-ui;color:#e1edf8;background:#0b121e;--line:#2a3a50;--mint:#62e5ce}
+body{margin:auto;max-width:1640px;padding:0 clamp(12px,3vw,48px) 36px}
+header,nav,.bar,.row,.camera,.stats{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;flex-wrap:wrap;padding:20px 0}
+h1,h2{font-size:18px;margin:0;font-weight:600}
+span,a:hover{color:var(--mint)}
+nav{gap:20px}
+a,p,small,.stats{color:#a6bad1}
+a{text-decoration:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+section,aside{background:#121e2e;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+aside,details,.stats{padding:18px}
+.bar{padding:12px;flex-wrap:wrap}
+button,input,select{font:inherit;background:#1c2c41;border:1px solid #364b65;border-radius:7px;padding:9px;color:inherit;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover:enabled,select:hover:enabled{border-color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+:disabled{cursor:default}
+button:disabled,select:disabled,input:disabled{opacity:.55}
+.primary{background:var(--mint);color:#062829;font-weight:700}
+output,strong,#contacts{font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+output{margin-left:auto;color:var(--mint)}
+.stage{position:relative;background:radial-gradient(ellipse at center,#20374f,#091422)}
+canvas{display:block;width:100%;height:clamp(360px,58vh,750px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.camera,small{position:absolute;right:12px;top:12px}
+small{top:auto;bottom:14px;background:#091422ba;padding:4px;pointer-events:none}
+.stats{font-size:12px;border-block:1px solid var(--line)}
+.stats div,.row>*{flex:1;min-width:0}
+strong{display:block;color:white;font-size:clamp(14px,2vw,20px);margin-top:6px;overflow-wrap:anywhere}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+.row{margin:12px 0}
+#body{flex:2}
+label{display:block;color:#c0d2e7;font-size:13px}
+input{display:block;width:100%;margin-top:5px;background:#0b1523}
+[hidden]{display:none}
+h3{font-size:13px;margin:20px 0 8px;border-top:1px solid var(--line);padding-top:14px}
+p,#error{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#error{color:#ffad98}
+#contacts{max-height:150px;overflow:auto;white-space:pre-line;line-height:1.7}
+@media(max-width:860px){main{grid-template-columns:1fr}canvas{height:48vh;min-height:310px}.stats{padding:12px}.bar{gap:6px}output{font-size:12px}}
