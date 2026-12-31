@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrotor Lab · AURA</title>
+<link rel="stylesheet" href="./quad.css">
+<script type="module" src="./quad-app.mjs"></script>
+</head>
+<body>
+<header><a href="./index.html">← AURA</a><h1>Quadrotor Lab</h1><span>OPEN-LOOP DYNAMICS</span></header>
+<main>
+<nav aria-label="Simulation controls">
+<button id="play" class="accent">▶ Play</button><button id="step">Step</button><button id="reset">Reset</button>
+<label>Speed <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<strong id="clock">0.000 s</strong><span id="state">Paused</span>
+</nav>
+<div class="workspace">
+<section class="scene">
+<h2>Flight view <button id="home">Recenter</button></h2>
+<canvas id="view" tabindex="0" aria-label="3D flight view. Drag or use arrow keys to orbit. Scroll or press plus and minus to zoom."></canvas>
+<div class="key"><span>● Front</span><span>● Rear</span><span>↗ Net force</span><span>┄ Path</span></div>
+<p>Drag to orbit · Scroll to zoom · Arrow keys / ±</p>
+</section>
+<section class="motors">
+<h2>Motor speeds</h2>
+<div id="sliders"></div>
+<p>Collective sets all four speeds. Thrust varies with speed squared.</p>
+<h2>Experiments</h2>
+<div id="presets">
+<button id="hover">Hover</button><button id="fall">Free fall</button>
+<button id="failure">Motor failure</button><button id="weak">Underpowered</button>
+</div>
+</section>
+<section class="data">
+<h2>Telemetry <button id="export">↓ JSON</button></h2>
+<dl id="metrics"></dl>
+<p>Vectors in X / Y / Z order. World axes point east, north and up. Body axes point forward, left and up.</p>
+</section>
+</div>
+<p id="status" role="status">Ready on the pad. Choose an experiment or set motor speeds, then press Play.</p>
+<section>
+<form id="config">
+<h2>Airframe <button type="submit">Apply &amp; reset</button></h2>
+<div id="fields"></div>
+</form>
+</section>
+<footer>Open-loop rigid body model · No stabilization or autopilot. Force excludes contact impulses. Rotor disks and force arrow are illustrative. Reset keeps the active airframe and zeros motor speeds.</footer>
+</main>
+</body>
+</html>
