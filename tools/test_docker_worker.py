@@ -1,6 +1,7 @@
 """No Docker daemon, model calls or real credentials needed for these tests."""
 import contextlib
 import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -75,6 +76,19 @@ class RunnerTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             docker_worker.main(["--worker", "qa", "--ref", "unapproved"])
         run.assert_not_called()
+
+    def test_checkout_failure_has_preflight_stage_without_dispatch(self):
+        import errno
+        with patch.object(container_worker, "checkout",
+                          side_effect=FileExistsError(errno.EEXIST, "File exists")), \
+                patch.object(container_worker, "dispatch") as dispatch, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(container_worker.main(["dispatch", "qa", "--task", "test"]), 1)
+        dispatch.assert_not_called()
+        result = json.loads(out.getvalue().splitlines()[-1])
+        self.assertEqual(result["stage"], "checkout")
+        self.assertEqual(result["error_type"], "FileExistsError")
+        self.assertEqual(result["errno"], errno.EEXIST)
 
     def test_smoke_failure_prevents_authentication(self):
         with patch.object(container_worker, "checkout", return_value=Path("/dummy/AURA")), \
