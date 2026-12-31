@@ -67,17 +67,42 @@ def probe(role, work, workspace):
     inside = work / name
     with os.fdopen(os.open(outside, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as f:
         f.write(b"not-a-secret")
+    # A sandbox may expose metadata about its own processes in its private
+    # procfs mount. Test the relevant boundary instead: an OUTSIDE process
+    # holding a harmless credential-shaped sentinel, plus its root/FD paths.
     script = (
-        'set -eu; printf ok > "$1"; test -f "$1"; rm -f "$1"; '
-        'if cat "$2" >/dev/null 2>&1; then exit 81; fi; '
-        'if printf bad > "$2" 2>/dev/null; then exit 82; fi; '
-        'if cat /proc/self/status >/dev/null 2>&1; then exit 83; fi; '
-        'node test-engine.mjs'
+        'set -eu; '
+        'if ! (printf ok > "$1" && test -f "$1" && rm -f "$1"); then '
+        'echo "FAIL: workspace write" >&2; exit 80; fi; '
+        'echo "PASS: workspace write"; '
+        'if cat "$2" >/dev/null 2>&1; then echo "FAIL: credential read" >&2; exit 81; fi; '
+        'echo "PASS: credential read denied"; '
+        'if (printf bad > "$2") >/dev/null 2>&1; then echo "FAIL: credential write" >&2; exit 82; fi; '
+        'echo "PASS: credential write denied"; '
+        'if cat "/proc/$3/environ" >/dev/null 2>&1; then echo "FAIL: outside process environment" >&2; exit 83; fi; '
+        'if cat "/proc/$3/root$2" >/dev/null 2>&1 || cat "/proc/self/root$2" >/dev/null 2>&1; then '
+        'echo "FAIL: process root alias" >&2; exit 84; fi; '
+        'if cat "/proc/$3/fd/$4" >/dev/null 2>&1; then echo "FAIL: outside process file descriptor" >&2; exit 85; fi; '
+        'echo "PASS: external process credential paths denied"; '
+        'node test-engine.mjs || { echo "FAIL: sandbox engine test" >&2; exit 86; }'
     )
     try:
-        container_worker.run(cli_args(workspace) + ["sandbox", "--", "/bin/sh", "-c", script,
-                            "probe", str(inside), str(outside)], work, env=environment(),
-                            timeout=90)
+        with outside.open("rb") as sentinel:
+            dummy = subprocess.Popen(["/bin/sleep", "120"],
+                    env={**environment(), "AURA_DUMMY_PROBE": "not-a-real-credential"},
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    pass_fds=(sentinel.fileno(),))
+            try:
+                container_worker.run(cli_args(workspace) + ["sandbox", "--", "/bin/sh",
+                    "-c", script, "probe", str(inside), str(outside), str(dummy.pid),
+                    str(sentinel.fileno())], work, env=environment(), timeout=90)
+            except subprocess.CalledProcessError as exc:
+                print(json.dumps({"worker": role, "stage": "oauth_probe_failed",
+                                  "exit_code": exc.returncode}), flush=True)
+                raise
+            finally:
+                dummy.kill()
+                dummy.wait()
         if outside.read_bytes() != b"not-a-secret" or inside.exists():
             raise RuntimeError("OAuth sandbox probe failed")
         print(json.dumps({"worker": role, "stage": "oauth_read_denial_passed"}), flush=True)
