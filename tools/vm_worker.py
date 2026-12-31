@@ -78,8 +78,17 @@ sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/container_worke
 
 # Preserve any prior role output rather than deleting it.
 archive_role() {
-  if [ -e "/srv/aura-workers/$role" ]; then
-    worker mv "/srv/aura-workers/$role" "/srv/aura-workers/$role-archive-$(date +%s)-$$"
+  role_path="/srv/aura-workers/$role"
+  # /srv/aura-workers is 0700 and owned by node. The Lima management user
+  # cannot even test -e inside it; all existence checks must run as node.
+  if worker test -e "$role_path" || worker test -L "$role_path"; then
+    worker test -d "$role_path"
+    if worker test -L "$role_path"; then
+      echo "Refusing symlink in worker checkout path" >&2; exit 3
+    fi
+    archive="$(worker mktemp -d "$role_path-archive-XXXXXXXX")"
+    worker mv -- "$role_path" "$archive/checkout"
+    echo "Preserved previous $role checkout"
   fi
 }
 archive_role
