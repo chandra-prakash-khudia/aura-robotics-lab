@@ -75,6 +75,7 @@ if [ "$ref" != main ]; then
 fi
 sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/workerctl.py /opt/aura/workerctl.py
 sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/container_worker.py /opt/aura/container_worker.py
+sudo -n install -o root -g root -m 0555 /opt/aura-template/tools/vm_job.py /opt/aura/vm_job.py
 
 # Preserve any prior role output rather than deleting it.
 archive_role() {
