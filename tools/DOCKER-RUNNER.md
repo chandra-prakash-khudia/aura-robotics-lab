@@ -62,3 +62,5 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p 'test_*.py' -
 The offline suite uses dummy credentials, mock Docker commands and mock Codex execution. The image build, nested Linux sandbox, and authenticated model execution still require verification on an authorized Docker host. No real token was created, collected, or used by this implementation. This tool is not a remotely reachable dispatcher until an orchestrator has an authorized execution channel to the runner.
 
 Official sources: [Codex CLI releases](https://learn.chatgpt.com/docs/changelog), [Codex approvals and security](https://learn.chatgpt.com/docs/agent-approvals-security), [Codex access tokens](https://learn.chatgpt.com/docs/enterprise/access-tokens).
+
+If Docker Desktop blocks Bubblewrap's user namespaces, use the credential-free [plain VM runner](VM-RUNNER.md) instead of weakening Docker or Codex security.
