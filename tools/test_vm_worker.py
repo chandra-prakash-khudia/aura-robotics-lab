@@ -38,6 +38,27 @@ class VMWorkerTests(unittest.TestCase):
             vm_worker.main(["--worker", "qa", "--ref", "elsewhere"])
         run.assert_not_called()
 
+    def test_retry_archives_existing_role_using_worker_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            role_dir = root / "qa"
+            role_dir.mkdir()
+            (role_dir / "previous.txt").write_text("preserve")
+            log = root / "calls"
+            fragment = vm_worker.GUEST_SETUP.split("archive_role() {", 1)[1]
+            fragment = "archive_role() {" + fragment.split("# Native Linux", 1)[0]
+            fragment = fragment.replace("/srv/aura-workers", str(root))
+            script = 'set -eu\nrole=qa\nworker() { printf "%s\\n" "$*" >> "$LOG"; "$@"; }\n' + fragment
+            import os
+            subprocess.run(["/bin/bash"], input=script, text=True, check=True,
+                           env={"PATH": os.environ["PATH"], "LOG": str(log)})
+            self.assertFalse(role_dir.exists())
+            archives = list(root.glob("qa-archive-*"))
+            self.assertEqual(len(archives), 1)
+            self.assertEqual((archives[0] / "checkout" / "previous.txt").read_text(), "preserve")
+            self.assertEqual(log.read_text().splitlines()[0], f"test -e {role_dir}")
+            self.assertTrue(any(x.startswith("mv -- ") for x in log.read_text().splitlines()))
+
     def test_guest_script_syntax(self):
         subprocess.run(["/bin/bash", "-n"], input=vm_worker.GUEST_SETUP, text=True, check=True)
 
