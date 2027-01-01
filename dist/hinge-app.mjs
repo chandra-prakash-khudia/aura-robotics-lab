@@ -6,7 +6,7 @@ export function assembly() {
     return {id, mass, dimensions, position, rotation:[0,0,0]}
   }
   return {
-    gravity:9.81, collisions:true, welds:[],
+    gravity:[0,0,-9.81], friction:.3, restitution:.05, collisions:true, links:[],
     parts:[
       box('pedestal', 0, [.18,.18,.12], [0,0,.06]),
       box('arm', 1, [.8,.08,.08], [.4,0,.17]),
@@ -23,8 +23,7 @@ export function mount(doc, createWorld, viewport, clock = window) {
   const write = (id, value) => { el(id).textContent = value }
   let world, running, frame, last, ticks, enabled, peak
 
-  function draw() {
-    const s = world.snapshot()
+  function draw(s = world.snapshot()) {
     const joint = s.joints[0]
     view.draw(s.parts)
     write('time', s.time.toFixed(3)+' s')
@@ -38,10 +37,15 @@ export function mount(doc, createWorld, viewport, clock = window) {
     write('energy', energy.toFixed(3)+' J')
   }
 
-  function advance() {
-    world.step(DT)
-    for (const hit of world.snapshot().bodyContacts)
-      peak = Math.max(peak, hit.normalImpulse)
+  function advance(count) {
+    let s
+    for (let i=0; i<count; i++) {
+      world.step(DT)
+      s = world.snapshot()
+      for (const hit of s.bodyContacts)
+        peak = Math.max(peak, hit.normalImpulse)
+    }
+    draw(s)
   }
 
   function animate(now) {
@@ -50,8 +54,7 @@ export function mount(doc, createWorld, viewport, clock = window) {
     last = now
     const count = Math.floor(ticks + 1e-9)
     ticks -= count
-    for (let i=0; i<count; i++) advance()
-    if (count) draw()
+    if (count) advance(count)
     frame = clock.requestAnimationFrame(animate)
   }
 
@@ -68,9 +71,12 @@ export function mount(doc, createWorld, viewport, clock = window) {
   }
 
   function motor() {
-    const valid = el('speed').checkValidity() && el('torque').checkValidity()
-    const torque = enabled && valid ? el('torque').valueAsNumber : 0
-    world.setMotor('pivot', valid ? el('speed').valueAsNumber : 0, torque)
+    const speed = el('speed').valueAsNumber
+    const limit = el('torque').valueAsNumber
+    const valid = Number.isFinite(speed) && Number.isFinite(limit) &&
+      el('speed').checkValidity() && el('torque').checkValidity()
+    const torque = enabled && valid ? limit : 0
+    world.setMotor('pivot', valid ? speed : 0, torque)
     write('toggle', enabled ? 'Disable motor' : 'Enable motor')
     write('drive', !valid ? 'Drive off. Use −6 to 6 rad/s and 0 to 12 N·m.'
       : torque ? 'Drive enabled' : 'Zero torque · free rotation')
@@ -91,7 +97,7 @@ export function mount(doc, createWorld, viewport, clock = window) {
   }
 
   el('run').onclick = () => play(!running)
-  el('step').onclick = () => { advance(); draw() }
+  el('step').onclick = () => advance(1)
   el('reset').onclick = reset
   el('speed').oninput = el('torque').oninput = motor
   el('reverse').onclick = () => {
