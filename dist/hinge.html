@@ -49,7 +49,7 @@
 import {mount} from './hinge-app.mjs'
 try {
   const {createMechanicalWorld} = await import('./mechanism3d.mjs')
-  const {viewport} = await import('./mechanism3d-render.mjs')
+  const {viewport} = await import('./hinge-render.mjs')
   mount(document, createMechanicalWorld, viewport)
 } catch (error) {
   document.querySelector('#state').textContent = 'Unable to initialize · ' + error.message
