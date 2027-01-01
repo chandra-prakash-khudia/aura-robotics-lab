@@ -63,7 +63,7 @@ function panelDocument(path) {
 }
 
 test('range labels distinguish ground, a part named floor, misses and legacy hits',()=>{
-  const doc=panelDocument('./integration-articulation-sensors/articulation.html')
+  const doc=panelDocument('./dist/articulation.html')
   const get=doc.getElementById
   const panel=mountInstrumentation(doc,({sensors})=>({
     sample:state=>({readings:sensors.map(s=>({...s,...state}))})
