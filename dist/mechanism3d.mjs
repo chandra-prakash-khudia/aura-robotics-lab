@@ -1,6 +1,6 @@
 // SI, right-handed Z-up. Welded cuboids contribute their full stated mass
-// even where they overlap. Optional discrete OBB contacts and open hinge
-// trees only. No CCD, closed loops, limits, servos or arbitrary meshes.
+// even where they overlap. Optional discrete OBB contacts and disjoint
+// single-hinge pairs only. No chains, loops, CCD, limits, servos or arbitrary meshes.
 export const DT = 1 / 240;
 const axes = [[1,0,0], [0,1,0], [0,0,1]];
 const zero = () => [0,0,0];
@@ -433,21 +433,19 @@ function motor(j,speed,maxTorque) {
   Object.assign(j,{speed,maxTorque});
 }
 function hinges(bodies,specs) {
-  const owners = new Map(), ids = new Set(), parent = new Map();
+  const owners = new Map(), ids = new Set();
   for (const b of bodies) {
     b.neighbors = new Set();
     for (const p of b.parts) owners.set(p.id,b);
-  }
-  function root(b) {
-    while (parent.has(b)) b = parent.get(b);
-    return b;
   }
   return Array.from(specs,s => {
     check(typeof s?.id==='string' && s.id.trim() && s.id.length<=256 && !ids.has(s.id),'joint id');
     ids.add(s.id);
     const a = owners.get(s.a), b = owners.get(s.b);
-    check(a && b && (a.mass || b.mass) && root(a)!==root(b),'joint endpoints or cycle');
-    parent.set(root(a),root(b));
+    check(a && b && a!==b && (a.mass || b.mass),'joint endpoints');
+    // Until the planned multi-joint solver can support chains under gravity,
+    // v1 allows one hinge per welded body, including fixed bases.
+    check(!a.neighbors.size && !b.neighbors.size,'shared hinge endpoint');
     a.neighbors.add(b);
     b.neighbors.add(a);
     const anchor = vector(s.anchor,'anchor',1e4), axis = vector(s.axis,'axis',1e6);
