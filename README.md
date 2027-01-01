@@ -54,6 +54,7 @@ node test-mechanism3d-integration.mjs
 node test-mechanism3d-articulation.mjs
 node test-hinge-ui.mjs
 node test-hinge-integration.mjs
+node test-hinge-render.mjs
 ```
 
 ## Experiments
@@ -109,4 +110,6 @@ Open the [Hinge & Collision Lab](dist/hinge.html) to drive a hinged arm on a fix
 
 Body-to-body collisions and joints are optional. The articulated scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
 
-Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model has no joint limits, closed chains, servos or mesh collisions.
+Only independent single-hinge mechanisms are supported. The engine rejects any two hinges that share a welded body. Both open and closed multi-joint chains are unsupported.
+
+Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model has no joint limits, servos or mesh collisions.
