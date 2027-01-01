@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mechanical lab · AURA</title>
+<link rel="stylesheet" href="./mechanism3d.css">
+<script type="module" src="./mechanism3d-app.mjs"></script>
+</head>
+<body>
+<header>
+<h1><strong>AURA</strong> Mechanical lab</h1>
+<nav aria-label="Project">
+<a href="./workbench.html">Hardware Workbench</a>
+<button id="demo">Load demo</button>
+<button id="open">Import JSON</button>
+<input hidden type="file" id="file" accept=".json,application/json">
+<button id="save">Save 3D design</button>
+</nav>
+</header>
+<main>
+<section aria-label="3D assembly">
+<div class="bar">
+<b id="mode">Design</b>
+<button class="primary" id="run">Run</button>
+<button id="step">Step</button>
+<button id="reset">Reset to design</button>
+</div>
+<div class="scene">
+<canvas tabindex="0" aria-label="3D assembly. Drag or use arrow keys to orbit. Scroll to zoom."></canvas>
+<div class="view"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="home">Reset view</button></div>
+</div>
+<div class="metrics" id="metrics"></div>
+<p>Drag or use arrow keys to orbit · Scroll to zoom · Camera follows assembly · Step = 1/240 s</p>
+<p id="availability"></p>
+<p role="alert" id="error"></p>
+<p>Fixed links form one rigid body per connected group. Only the floor at Z = 0 collides. Bodies pass through one another. No joint or actuator dynamics. Overlapping boxes within a group approximate the assembly envelope.</p>
+</section>
+<aside>
+<form id="design">
+<h2>Initial pose</h2>
+<label>Part<select id="part"></select></label>
+<p id="mass"></p>
+<div id="position" class="row"></div>
+<div id="rotation" class="row"></div>
+<h2>Environment</h2>
+<div id="gravity" class="row"></div>
+<div id="surface" class="row"></div>
+<button class="primary">Apply &amp; reset</button>
+<p id="hint">Edit in design mode. Apply restarts at zero.</p>
+</form>
+<form id="kick">
+<h2>Body impulse</h2>
+<p id="body"></p>
+<div id="impulse" class="row"></div>
+<label><input type="checkbox" id="custom"> Use world point instead of centre of mass</label>
+<div hidden id="point" class="row"></div>
+<button>Apply impulse</button>
+</form>
+<p>Import a saved 3D design or workbench v1 JSON. Workbench XY (m) and yaw (rad) are retained with 2 cm floor clearance. Only mechanical port pairs become links. Saving records the initial design.</p>
+</aside>
+</main>
+</body>
+</html>
