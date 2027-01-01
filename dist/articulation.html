@@ -26,6 +26,8 @@
     <button type="button" id="delete">Delete part</button>
     <p>Deleting also removes attached welds, joints and drives.</p>
   </form>
+  <p>Changing the selected part or joint discards unapplied edits. Apply changes before switching.</p>
+  <p>Fixed groups cannot be welded. For a welded pair, select the weld, choose Make revolute, then set the base mass to 0 and apply. For an already fixed base, use Add revolute directly.</p>
 </section>
 <article>
   <div class="bar"><b id="state" role="status">Loading</b><output id="time"></output>
@@ -43,24 +45,43 @@
     <thead><tr><th>Joint</th><th>rad</th><th>rad/s</th><th>N·m</th><th>Anchor Δ (mm)</th></tr></thead>
     <tbody id="readings"></tbody>
   </table></div>
-  <p>Apply changes to reset the simulation. Switching selections discards unapplied fields. Save exports the applied design at time zero.</p>
+  <p>Applying edits resets time. Save exports the applied design at time zero.</p>
+  <hr>
+  <h2>Virtual sensors</h2>
+  <p>Sensor settings are temporary and excluded from design JSON. Opening another project clears them.</p>
+  <div id="instrumentNotice" role="status"></div>
+  <div id="instruments"></div>
+  <form id="instrumentForm" hidden>
+    <div class="pair">
+      <label>Type<select id="instrumentType"><option value="range">Range</option><option value="imu">IMU</option><option value="encoder">Encoder</option></select></label>
+      <label><span id="attachmentLabel">Part</span><select id="attachment"></select></label>
+    </div>
+    <fieldset id="offsetGroup"><legend>Local offset (m)</legend><div class="triple" id="offsetFields"></div></fieldset>
+    <fieldset id="rangeGroup"><legend>Local ray direction</legend><div class="triple" id="directionFields"></div>
+      <div class="pair" id="rangeFields"></div>
+    </fieldset>
+    <fieldset id="imuGroup"><legend>IMU noise</legend><div class="pair" id="imuFields"></div></fieldset>
+    <fieldset id="encoderGroup"><legend>Encoder noise</legend><div class="pair" id="encoderFields"></div></fieldset>
+    <p>Noise values are standard deviations. Use zero for noiseless readings.</p>
+    <button id="attach" class="primary">Add sensor</button>
+  </form>
+  <div id="instrumentError" role="alert"></div>
 </article>
 <section>
   <h2>Connections</h2>
   <div class="pair"><label>Part A<select id="a"></select></label><label>Part B<select id="b"></select></label></div>
   <button id="weld">+ Weld pair</button>
   <button id="revolute">Add revolute</button>
-  <p>Use Add revolute to connect a fixed base directly to a moving part. The pivot starts midway between the part centers.</p>
+  <p>Revolute pivots start midway between part centers.</p>
   <label>Weld<select id="link"></select></label>
   <button id="convert">Make revolute</button><button id="unlink">Remove weld</button>
-  <p>The editor rejects welds involving fixed parts. For an imported weld, choose Make revolute to convert it to a hinge, then set the base mass to zero.</p>
   <hr>
   <h2>Revolute joints</h2>
   <label>Joint · endpoints<select id="joint"></select></label>
   <form id="hinge">
     <div id="pivot"></div>
     <label>Drive<select id="mode"><option value="off">Off</option><option value="position">Position</option><option value="velocity">Velocity</option></select></label>
-    <label><span id="units">Target</span><input type="number" step="any" required id="target"></label>
+    <label><span id="units">Target (rad/s)</span><input type="number" step="any" required id="target"></label>
     <div class="pair">
       <label>Torque cap (N·m)<input type="number" step="any" min="0" required id="maxTorque"></label>
       <label>Max speed (rad/s)<input type="number" step="any" min="0" required id="maxSpeed"></label>
@@ -71,9 +92,9 @@
 </section>
 </main>
 <footer>
-  <a href="./workbench.html">Hardware Workbench</a> · Connect mechanical parts and choose Open Articulation, or open a JSON file here.
-  Mechanical connections arrive as welds. Electrical and signal links have no simulation behavior. Set drives manually.
-  <p>Use independent hinges or serial chains of up to three joints rooted at a fixed pedestal. Avoid loops, branches and fixed welded groups. Extreme masses, inertia ratios or distant anchors can prevent simulation. Geometry stays as entered.</p>
+  <a href="./workbench.html">Hardware Workbench</a> · Mechanical connections import as welds. Electrical and signal links are excluded. Set drives manually.
+  <p>Use independent hinges or serial chains of up to three joints rooted at a fixed pedestal. Avoid loops, branches and fixed welded groups.</p>
+  <p>Hinges use point anchors. Keep anchors close to both bodies and avoid extreme mass ratios between moving parts.</p>
 </footer>
 <script type="module">
   try {
@@ -81,7 +102,17 @@
       import('./articulation-app.mjs'), import('./articulation-project.mjs'),
       import('./mechanism3d.mjs'), import('./hinge-render.mjs'), import('./assembly.mjs')
     ])
-    app.mount(document, model, engine.createMechanicalWorld, renderer, assembly)
+    let instruments
+    try {
+      const [{mountInstrumentation},{createSensorRig}] = await Promise.all([
+        import('./articulation-instrumentation.mjs'), import('./robot-sensors.mjs')
+      ])
+      instruments=mountInstrumentation(document,createSensorRig)
+      document.getElementById('instrumentForm').hidden=false
+    } catch (error) {
+      document.getElementById('instrumentError').textContent='Sensors unavailable. '+error.message
+    }
+    app.mount(document, model, engine.createMechanicalWorld, renderer, assembly, window, instruments)
   } catch (error) {
     document.getElementById('notice').textContent = 'Workspace unavailable. ' + error.message
   }

@@ -63,6 +63,8 @@ node test-arm-integration.mjs
 node test-articulation-project.mjs
 node test-articulation-ui.mjs
 node test-articulation-integration.mjs
+node test-robot-sensors.mjs
+node test-articulation-sensors.mjs
 ```
 
 ## Experiments
@@ -89,6 +91,16 @@ The catalog has illustrative dimensions, mass, and interface ratings, not certif
 5. Save the design as versioned articulation JSON. Reloading restores the configured design and initial conditions. It does not resume a live simulation snapshot.
 
 Component geometry and masses are illustrative. The engine supports grounded serial chains of up to three revolute joints. Complex topologies, hard joint stops, CAD meshes and continuous collision detection (CCD) are unsupported. See [Articulated Mechanics](#articulated-mechanics) for mass, inertia and anchor restrictions.
+
+### Virtual instruments
+
+- **Range sensor** casts a ray against oriented cuboids and the floor, excluding the sensor’s own welded body. The reading distinguishes part hits, ground hits and no hit within range.
+- **IMU** reports gyro angular velocity and proper acceleration in the attached part’s axes. It estimates proper acceleration by dividing the change in velocity at the sensor point by the elapsed time between samples, then subtracting gravity. The first acceleration reading is `null` because there is no previous sample.
+- **Joint encoder** reports measured joint angle and angular speed.
+
+The sample rate follows the simulation snapshots actually sampled. There is no fixed hardware sampling rate. When noise is configured, independent, centered uniform noise is scaled to the selected standard deviation and a seed makes it reproducible. Changes to the design or simulation reset sensor state. At this stage, saving a design omits sensor configuration.
+
+The geometry and discrete finite differences are approximations. The panel provides no camera images, photorealistic rendering, electronics simulation or device-specific calibration. Readings are uncalibrated estimates.
 
 ## Power and Actuator Lab
 

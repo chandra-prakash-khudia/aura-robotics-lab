@@ -46,3 +46,5 @@ jobs:
       - run: node test-workbench-ui.mjs
       - run: node test-world3d-ui.mjs
       - run: node test-world3d.mjs
+      - run: node test-robot-sensors.mjs
+      - run: node test-articulation-sensors.mjs
