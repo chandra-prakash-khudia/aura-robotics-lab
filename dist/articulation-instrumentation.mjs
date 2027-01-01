@@ -160,6 +160,7 @@ export function mountInstrumentation(doc,createSensorRig) {
   }
   let failed=false
   return {
+    get sensors(){return api.sensors},
     setDesign(design,replace) {
       spec=design
       change(()=>{

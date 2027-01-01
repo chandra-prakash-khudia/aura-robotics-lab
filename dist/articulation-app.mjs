@@ -115,6 +115,12 @@ export function controller(model, engine, assembly) {
   }
 }
 
+export function programRobot(design,sensors,storage,navigate) {
+  const payload = {schema:'aura-controller-transfer-v1',design,sensors:sensors ?? []}
+  storage.setItem('aura:controller:transfer:v1',JSON.stringify(payload))
+  navigate('./controller.html')
+}
+
 export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=window,instruments) {
   const app = controller(model,engine,assembly)
   const el = id => doc.getElementById(id)
@@ -333,6 +339,11 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
       attempt(() => { app.read(text); replaced() })
     } catch (error) { show('notice',error.message) }
   }
+  const program=el('program')
+  if (program) program.onclick=() => attempt(() => {
+    pause()
+    programRobot(app.project,instruments?.sensors,clock.sessionStorage,url => clock.location.assign(url))
+  })
   el('save').onclick=() => attempt(() => {
     const link=doc.createElement('a')
     link.download='articulation.json'

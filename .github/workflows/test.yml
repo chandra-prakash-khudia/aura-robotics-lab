@@ -48,3 +48,9 @@ jobs:
       - run: node test-world3d.mjs
       - run: node test-robot-sensors.mjs
       - run: node test-articulation-sensors.mjs
+      - run: node test-robot-controller.mjs
+      - run: node test-controller-integration.mjs
+      - run: node test-controller-mission.mjs
+      - run: node test-controller-ui.mjs
+      - run: node test-controller-handoff.mjs
+      - run: node test-controller-mission-integration.mjs

@@ -65,6 +65,12 @@ node test-articulation-ui.mjs
 node test-articulation-integration.mjs
 node test-robot-sensors.mjs
 node test-articulation-sensors.mjs
+node test-robot-controller.mjs
+node test-controller-integration.mjs
+node test-controller-mission.mjs
+node test-controller-ui.mjs
+node test-controller-handoff.mjs
+node test-controller-mission-integration.mjs
 ```
 
 ## Experiments
@@ -151,3 +157,54 @@ The engine supports independent single hinges and small serial chains of up to t
 Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model does not support hard joint stops, continuous collision detection, arbitrary CAD meshes or actual electronic servos.
 
 Serial-chain velocity and servo speed commands are bounded by 240π rad/s (approximately 754 rad/s) to leave sampling headroom. Strong impacts may still exceed the winding-measurement sampling limit; high-rate dynamic accuracy is not guaranteed. See [the engine source](dist/mechanism3d.mjs) for the exact input restrictions.
+
+## Controller Lab
+
+In Articulation Workspace, configure the joints and sensors, then click **Program this robot** once. The same tab transfers the current validated design and sensor configuration through `sessionStorage` only. Simulation time, live motion and other runtime state stay behind. Plain articulation JSON still excludes sensors.
+
+You can also open [Controller Lab](dist/controller.html) at http://localhost:8080/controller.html and import an articulation design or a saved mission. Edit the sensor and program JSON, then apply the changes. Use **Run** to start, **Pause** to inspect motion, **Step** to advance manually and **Reset** to return to initial conditions. Save mission JSON to keep the applied design, sensors and program. Reopening a mission starts fresh without a runtime snapshot.
+
+### First program
+
+Use a free vertical-axis hinge with a fixed base and a light horizontal arm initially at rest. For a joint with ID `j1`, use these instructions in the program JSON, substituting your joint ID as needed.
+
+```json
+{
+  "schema": "aura-controller-v1",
+  "steps": [
+    {"op":"velocity","joint":"j1","target":1,"maxTorque":2},
+    {"op":"wait","cycles":60},
+    {"op":"off","joint":"j1"},
+    {"op":"end"}
+  ]
+}
+```
+
+Watch the joint angle while the drive requests 1 rad/s for a one-second wait. The torque cap limits how quickly the arm can respond.
+
+### Program reference
+
+The `aura-controller-v1` schema allows up to 128 instructions, 16 sensors and 512 KiB of JSON. Programs run in sequence with no loops or arbitrary code.
+
+| Instruction | Effect |
+| --- | --- |
+| `position(joint,target,maxTorque,maxSpeed)` | Drive toward an angle from −π to +π radians with a speed limit in rad/s. |
+| `velocity(joint,target,maxTorque)` | Request a signed angular rate from −240π to +240π rad/s. |
+| `off(joint)` | Disable the specified joint motor. |
+| `wait(cycles)` | Wait for the specified number of control cycles. |
+| `until(sensor,field,comparison,threshold,timeoutCycles)` | Wait for a sample to satisfy the comparison or time out after the specified control cycles. |
+| `end` | Finish the program. |
+
+For both drives, `maxTorque` caps torque magnitude in N·m. Position control also caps `maxSpeed` at 240π rad/s. Use `distance` for range or `angle` and `speed` for an encoder. Comparisons are `<`, `<=`, `>` and `>=`. Missing, `null` or nonfinite readings never satisfy a comparison. A timeout or `end` disables all motors and freezes simulation advancement in the UI.
+
+Physics runs at 240 Hz. The controller and sensors run at 60 Hz, sampling at tick zero and every four physics ticks thereafter. A fixed seed makes sensor noise deterministic.
+
+### Validate a mission
+
+1. Save the demo with a joint encoder and configured noise. The simulator uses a fixed seed. Record the initial sample, then trace physics ticks, joint angle, angular speed, moving body orientation and encoder samples directly from the simulation.
+2. Check that the arm rotates during the wait. Repeat with the velocity command replaced by `off` and verify the initially stationary arm stays still. Command text and UI indicators alone cannot establish motion.
+3. Reset and replay, then reimport the saved mission and repeat. Compare state and samples at matching ticks, including tick zero. Check motor disablement and a frozen tick counter at completion and again with an unreachable `until` threshold and a short timeout.
+
+The full suite above includes `node test-controller-mission-integration.mjs`, the independent test of the real mission workflow.
+
+Controller Lab uses bounded, approximate mechanics for education. It runs no actual firmware and models neither electrical motor coupling nor device calibration. Simulation results cannot establish real-world equivalence or prove that hardware is safe.
