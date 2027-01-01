@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hinge bench · AURA</title>
+<link rel="stylesheet" href="./hinge.css">
+</head>
+<body>
+<main>
+<header><strong>AURA</strong> / Mechanics lab <span>240 Hz · SI units</span></header>
+<h1>Motorized hinge</h1>
+<p>Run the arm into the cube. Reverse the motor to compare commanded and measured speed.</p>
+<div class="bench">
+<section aria-label="Simulation">
+<div class="stage">
+<canvas id="scene" tabindex="0" aria-label="Hinge assembly. Drag or use arrow keys to orbit. Scroll to zoom."></canvas>
+<div class="overlay"><span id="state" role="status">Loading</span><output id="time">0.000 s</output></div>
+</div>
+<div class="row camera"><small>Drag or arrows to orbit · Scroll to zoom</small>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="home">Fit view</button></div>
+<div class="row transport"><button id="run">Run</button><button id="step">Single step</button><button id="reset">Reset</button></div>
+</section>
+<aside>
+<h2>Motor drive</h2>
+<label>Target speed (rad/s)<input id="speed" type="number" min="-6" max="6" step="any" required></label>
+<label>Torque limit (N·m)<input id="torque" type="number" min="0" max="12" step="any" required></label>
+<div class="row"><button id="reverse">Reverse</button><button id="toggle">Disable motor</button></div>
+<small id="drive" role="status"></small>
+<h2>Measurements</h2>
+<dl>
+<dt>Joint angle</dt><dd id="angle"></dd>
+<dt>Measured speed</dt><dd id="velocity"></dd>
+<dt>Motor torque</dt><dd id="effort"></dd>
+<dt>Anchor error</dt><dd id="error"></dd>
+<dt>Body / floor contacts</dt><dd id="contacts"></dd>
+<dt>Peak body impulse</dt><dd id="peak"></dd>
+<dt>Moving mass</dt><dd id="mass"></dd>
+<dt>Energy</dt><dd id="energy"></dd>
+</dl>
+</aside>
+</div>
+<footer>
+<p><b>Assembly</b> · Fixed pedestal, vertical axis, 0.8 m arm and free cube under gravity. Disabling removes motor torque and allows coasting. Reset restores the initial scene and drive settings.</p>
+<p><b>Scope</b> · Rigid boxes and discrete contacts. Fast motion can miss collisions. Welded, directly hinged and static–static pairs skip mutual collision. No general closed loops, joint limits, servos or arbitrary meshes.</p>
+</footer>
+</main>
+<script type="module">
+import {mount} from './hinge-app.mjs'
+try {
+  const {createMechanicalWorld} = await import('./mechanism3d.mjs')
+  const {viewport} = await import('./mechanism3d-render.mjs')
+  mount(document, createMechanicalWorld, viewport)
+} catch (error) {
+  document.querySelector('#state').textContent = 'Unable to initialize · ' + error.message
+  document.querySelectorAll('button,input').forEach(control => control.disabled = true)
+}
+</script>
+</body>
+</html>
