@@ -219,6 +219,22 @@ function start(model) {
     try { replace(readAssembly(model,await file.text())); }
     catch (error) { report('Open failed. '+error.message); }
   };
+  $('articulation').onclick = () => {
+    const key = 'aura:articulation:transfer:v1';
+    const fallback = 'Save JSON, then open Articulation Workspace manually.';
+    try {
+      sessionStorage.setItem(key,model.serializeAssembly(assembly));
+    } catch {
+      report('Could not store the assembly. '+fallback);
+      return;
+    }
+    try {
+      location.assign('./articulation.html');
+    } catch {
+      try { sessionStorage.removeItem(key); } catch { /* Storage may now be blocked. */ }
+      report('Could not open Articulation Workspace. '+fallback);
+    }
+  };
   $('save').onclick = () => attempt(() => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([model.serializeAssembly(assembly)],{type:'application/json'}));

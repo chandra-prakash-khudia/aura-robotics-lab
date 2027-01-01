@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Articulation Workspace · AURA</title>
+<link rel="stylesheet" href="./articulation.css">
+<header>
+  <strong>AURA</strong><h1>Articulation Workspace</h1>
+  <button id="empty">New empty</button><button id="demo">Load demo</button>
+  <button id="open">Open JSON</button><input hidden id="file" type="file" accept=".json,application/json">
+  <button id="save">Save design JSON</button>
+</header>
+<div id="notice" role="alert"></div>
+<main>
+<section>
+  <h2>Bodies</h2>
+  <label>Shape<select id="shape"><option>Custom cuboid</option><option>Beam</option><option>Fixed post</option></select></label>
+  <button id="add">+ Add part</button>
+  <hr>
+  <label>Selected part<select id="part"></select></label>
+  <form id="body">
+    <div id="geometry"></div>
+    <label>Mass (kg)<input id="mass" type="number" required min="0" step="any"></label>
+    <p>Zero mass fixes a part in place. It cannot be welded.</p>
+    <button class="primary">Apply part</button>
+    <button type="button" id="delete">Delete part</button>
+    <p>Deleting also removes attached welds, joints and drives.</p>
+  </form>
+</section>
+<article>
+  <div class="bar"><b id="state" role="status">Loading</b><output id="time"></output>
+    <button id="run" class="primary">Run</button><button id="step">Step</button><button id="reset">Reset</button>
+  </div>
+  <div class="stage">
+    <canvas id="scene" tabindex="0" aria-label="3D assembly. Drag or use arrow keys to orbit."></canvas>
+    <div class="camera"><button id="near" aria-label="Zoom in">+</button><button id="far" aria-label="Zoom out">−</button><button id="home">Fit</button></div>
+  </div>
+  <div id="problem" role="status"></div>
+  <p>Drag or use arrow keys to orbit · Scroll to zoom · 240 Hz</p>
+  <h2>Measurements</h2>
+  <div id="energy"></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Joint</th><th>rad</th><th>rad/s</th><th>N·m</th><th>Anchor Δ (mm)</th></tr></thead>
+    <tbody id="readings"></tbody>
+  </table></div>
+  <p>Apply changes to reset the simulation. Switching selections discards unapplied fields. Save exports the applied design at time zero.</p>
+</article>
+<section>
+  <h2>Connections</h2>
+  <div class="pair"><label>Part A<select id="a"></select></label><label>Part B<select id="b"></select></label></div>
+  <button id="weld">+ Weld pair</button>
+  <button id="revolute">Add revolute</button>
+  <p>Use Add revolute to connect a fixed base directly to a moving part. The pivot starts midway between the part centers.</p>
+  <label>Weld<select id="link"></select></label>
+  <button id="convert">Make revolute</button><button id="unlink">Remove weld</button>
+  <p>The editor rejects welds involving fixed parts. For an imported weld, choose Make revolute to convert it to a hinge, then set the base mass to zero.</p>
+  <hr>
+  <h2>Revolute joints</h2>
+  <label>Joint · endpoints<select id="joint"></select></label>
+  <form id="hinge">
+    <div id="pivot"></div>
+    <label>Drive<select id="mode"><option value="off">Off</option><option value="position">Position</option><option value="velocity">Velocity</option></select></label>
+    <label><span id="units">Target</span><input type="number" step="any" required id="target"></label>
+    <div class="pair">
+      <label>Torque cap (N·m)<input type="number" step="any" min="0" required id="maxTorque"></label>
+      <label>Max speed (rad/s)<input type="number" step="any" min="0" required id="maxSpeed"></label>
+    </div>
+    <p>Position ±π rad · Velocity ±240π rad/s · Speed cap ≤240π rad/s</p>
+    <button class="primary">Apply joint</button><button type="button" id="remove">Delete joint</button>
+  </form>
+</section>
+</main>
+<footer>
+  <a href="./workbench.html">Hardware Workbench</a> · Connect mechanical parts and choose Open Articulation, or open a JSON file here.
+  Mechanical connections arrive as welds. Electrical and signal links have no simulation behavior. Set drives manually.
+  <p>Use independent hinges or serial chains of up to three joints rooted at a fixed pedestal. Avoid loops, branches and fixed welded groups. Extreme masses, inertia ratios or distant anchors can prevent simulation. Geometry stays as entered.</p>
+</footer>
+<script type="module">
+  try {
+    const [app, model, engine, renderer, assembly] = await Promise.all([
+      import('./articulation-app.mjs'), import('./articulation-project.mjs'),
+      import('./mechanism3d.mjs'), import('./hinge-render.mjs'), import('./assembly.mjs')
+    ])
+    app.mount(document, model, engine.createMechanicalWorld, renderer, assembly)
+  } catch (error) {
+    document.getElementById('notice').textContent = 'Workspace unavailable. ' + error.message
+  }
+</script>
+</html>

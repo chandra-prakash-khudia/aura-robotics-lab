@@ -35,6 +35,9 @@ jobs:
       - run: node test-arm-rate.mjs
       - run: node test-arm-ui.mjs
       - run: node test-arm-integration.mjs
+      - run: node test-articulation-project.mjs
+      - run: node test-articulation-ui.mjs
+      - run: node test-articulation-integration.mjs
       - run: node test-power-ui.mjs
       - run: node test-power.mjs
       - run: node test-quad-ui.mjs

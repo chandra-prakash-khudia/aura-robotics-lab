@@ -1,0 +1,48 @@
+* {box-sizing:border-box}
+body {margin:0;background:#09121c;color:#ebf2fb;font:14px/1.5 system-ui,sans-serif;color-scheme:dark}
+header,.bar,.camera {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer {padding:18px 2vw;background:#111f2c}
+strong,h2,#state {color:#70e4c4;letter-spacing:.1em}
+strong {font-size:20px;border-right:1px solid #456073;padding-right:14px}
+h1 {font-size:18px;margin:0 auto 0 6px}
+h2 {text-transform:uppercase;font-size:12px;margin:0 0 12px}
+main {display:grid;grid-template-columns: minmax(245px,21%) minmax(0,1fr) minmax(305px,25%);gap:12px;padding:14px}
+section,article {background:#112131;border:1px solid #263d51;border-radius:12px;padding:16px;min-width:0}
+button,select,input {font:inherit;color:inherit;border:1px solid #41596d;border-radius:6px;padding:8px;background:#0a1724;min-width:0}
+button {background:#22394d;cursor:pointer;margin:3px 0;font-weight:600}
+button:hover {border-color:#70e4c4}
+button:disabled {opacity:.45;cursor:default}
+.primary {background:#70e4c4;color:#09252b}
+:focus-visible {outline:3px solid #ffcf79;outline-offset:1px}
+label,legend {color:#c0d3e4;font-size:13px}
+label,input,select {display:block;width:100%;margin:5px 0 10px}
+input,output,table,#energy {font:13px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+input,select {color:white}
+fieldset {padding:0;margin:12px 0 0;border:0;min-width:0}
+.pair,.triple {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.triple {grid-template-columns:repeat(3,minmax(0,1fr))}
+hr {border:0;border-top:1px solid #334959;margin:18px 0}
+p,footer {font-size:13px;color:#abc1d2}
+output {margin-right:auto}
+.stage {position:relative;margin:12px -10px;background:#081521;border-radius:8px}
+canvas {display:block;width:100%;height:clamp(340px,54vh,760px);touch-action:none;cursor:grab}
+.camera {position:absolute;right:10px;top:8px}
+.camera button {min-width:34px}
+.scroll {overflow:auto}
+table {width:100%;text-align:right;white-space:nowrap;border-collapse:collapse}
+td,th {padding:8px;border-bottom:1px solid #31475b}
+th {color:#abc1d2}
+:is(th,td):first-child {text-align:left}
+#notice:not(:empty),#problem:not(:empty) {background:#422e22;color:#ffd399;padding:12px;overflow-wrap:anywhere}
+@media(max-width:1050px){
+  main {grid-template-columns:1fr 1fr}
+  article {grid-column:1/-1;grid-row:1}
+}
+@media(max-width:650px){
+  main {display:flex;flex-direction:column;padding:6px}
+  article {order:-1}
+  h1 {flex:1 0 60%}
+  section,article {padding:12px}
+}
+
+footer a {color:#70e4c4}
