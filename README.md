@@ -51,6 +51,9 @@ node test-workbench-integration.mjs
 node test-mechanism3d.mjs
 node test-mechanism3d-ui.mjs
 node test-mechanism3d-integration.mjs
+node test-mechanism3d-articulation.mjs
+node test-hinge-ui.mjs
+node test-hinge-integration.mjs
 ```
 
 ## Experiments
@@ -99,3 +102,11 @@ The simulator has no external APIs, accounts, or paid runtime dependencies; benc
 ### 3D Mechanical Lab
 
 Open [3D Mechanical Lab](dist/mechanism3d.html). Import a Hardware Workbench JSON project, adjust initial XYZ positions and Euler angles, run deterministic fixed-timestep compound rigid-body experiments, apply an off-centre impulse, inspect energies and contacts, and save the 3D design. Mechanical links weld components into rigid groups; electrical and signal links do not. Component envelopes are cuboids with mass, rotated inertia and parallel-axis contributions. Gravity and approximate floor contact include friction and restitution. This stage does not simulate collisions between groups, articulated joints, actuators, electronics, or sensor output; overlapping envelopes are only approximate fixtures.
+
+### Articulated Mechanics v1
+
+Open the [Hinge & Collision Lab](dist/hinge.html) to drive a hinged arm on a fixed base. Adjust the hinge motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
+
+Body-to-body collisions and joints are optional. The articulated scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
+
+Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model has no joint limits, closed chains, servos or mesh collisions.
