@@ -1,4 +1,4 @@
-// Local Node 20.19.2 run passed 13 supplied legacy and 12 articulation cases.
+// Original candidate: Local Node 20.19.2 run passed 13 supplied legacy and 12 articulation cases.
 // Peak anchor error over 2400 ticks was 0.0391 mm (rounded up).
 // Equal 1 mg cubes retained 5e-7 J after their elastic collision.
 import assert from 'node:assert/strict';
@@ -183,4 +183,35 @@ test('passive hinge arrests off-axis rotation but allows axial spin', () => {
   near(j.speed,.2/((1+.08**2)/12+.25),.001);
   near(j.motorTorque,0);
   assert.ok(j.anchorError<.001);
+});
+
+test('rejects a two-hinge chain with a 1 mg link and 1 kg payload at creation', () => {
+  const parts = [arm[0],{...arm[1],mass:1e-6},part('c',[1,0,2],1)];
+  const second = {...joint,id:'k',a:'b',b:'c',anchor:[1,0,2]};
+  for (const joints of [[joint,second],[second,joint]]) {
+    assert.throws(() => world(parts,{gravity,collisions:false,joints}),
+      {name:'RangeError',message:/shared hinge endpoint/});
+  }
+});
+
+test('rejects shared fixed bases and different part IDs on one welded body', () => {
+  const parts = [...arm,part('c',[2,0,2]),part('d',[3,0,2])];
+  for (const b of ['a','c']) {
+    const joints = [joint,{...joint,id:'k',a:'d',b}];
+    assert.throws(() => world(parts,{links:[{a:'b',b:'c'}],joints}),/shared hinge endpoint/);
+  }
+});
+
+test('disjoint fixed-base hinges drive independently under gravity', () => {
+  const parts = [...arm,part('c',[3,0,2],0),part('d',[3.5,0,2])];
+  const second = {...joint,id:'k',a:'c',b:'d',anchor:[3,0,2],speed:-2};
+  const w = world(parts,{gravity,joints:[joint,second]});
+  const [j,k] = w.step(240).joints;
+  near(j.speed,3,.01);
+  near(k.speed,-2,.01);
+  assert.ok(j.anchorError<.001 && k.anchorError<.001);
+  w.setMotor('k',1,4);
+  const [first,next] = w.step(240).joints;
+  near(first.speed,3,.01);
+  near(next.speed,1,.01);
 });
