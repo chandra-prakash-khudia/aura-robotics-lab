@@ -26,6 +26,9 @@ jobs:
       - run: node test-mechanism3d-integration.mjs
       - run: node test-mechanism3d-ui.mjs
       - run: node test-mechanism3d.mjs
+      - run: node test-mechanism3d-articulation.mjs
+      - run: node test-hinge-ui.mjs
+      - run: node test-hinge-integration.mjs
       - run: node test-power-ui.mjs
       - run: node test-power.mjs
       - run: node test-quad-ui.mjs
