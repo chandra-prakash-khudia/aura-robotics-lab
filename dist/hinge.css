@@ -1,0 +1,50 @@
+* {box-sizing:border-box}
+body {margin:0;background:#09141e;color:#e7f1f6;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
+main {width:min(1200px,94%);margin:auto;padding:24px 0}
+header,.row,.overlay,label {display:flex;align-items:center;gap:10px}
+header {border-bottom:1px solid #294151;padding-bottom:16px}
+strong,h2 {color:#74e4cb;letter-spacing:.12em}
+header span {margin-left:auto}
+h1 {font-size:clamp(28px,4vw,42px);margin:22px 0 0;letter-spacing:-.04em}
+p {margin:4px 0 20px}
+header,p,small,dt {color:#adbfce}
+.bench {display:grid;grid-template-columns:minmax(0,1fr) 358px;gap:18px}
+section,aside {background:#102130;border:1px solid #304656;border-radius:14px;overflow:hidden}
+section {display:flex;flex-direction:column}
+.stage {position:relative;flex:1;min-height:390px;background:radial-gradient(#132a39,#091620)}
+canvas {position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active {cursor:grabbing}
+.overlay {position:absolute;inset:16px 16px auto;pointer-events:none;justify-content:space-between}
+.overlay>* {background:#081520e8;padding:5px 10px;border-radius:6px;color:#82ecd2;overflow-wrap:anywhere}
+.row {flex-wrap:wrap}
+.camera,.transport {padding:12px 16px}
+.camera small {margin-right:auto}
+.transport {border-top:1px solid #304656}
+button,input {font:inherit;color:inherit;border:1px solid #40596c;border-radius:7px;background:#1a3142;padding:9px 12px}
+button {cursor:pointer;font-weight:600;font-size:14px}
+button:hover {background:#28465d}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:3px solid #ffcd73;outline-offset:-3px}
+.camera button {padding:6px 11px}
+.transport button,aside button {flex:1}
+#run {color:#062a28;background:#70e1c4}
+aside {padding:20px;font-size:14px}
+h2 {font-size:13px;text-transform:uppercase;margin:0 0 14px}
+label {justify-content:space-between;margin-bottom:12px}
+input {background:#091620;width:98px;text-align:right}
+input:invalid {border-color:#ffac71}
+#drive {display:block;margin:10px 0 20px;color:#ffce83}
+dl {display:grid;grid-template-columns:auto 1fr;margin:0}
+dd,dt {border-top:1px solid #293f50;padding:8px 0;margin:0}
+dd,output,input {font-family:ui-monospace,monospace}
+dd {text-align:right;overflow-wrap:anywhere}
+footer {font-size:14px;margin-top:18px}
+footer p {margin-bottom:8px}
+@media(max-width:840px){
+.bench {grid-template-columns:1fr}
+.stage {min-height:clamp(290px,55vh,480px)}
+header {font-size:12px}
+.camera small {width:100%}
+.transport button {padding:10px 4px}
+aside {padding:14px}
+}
