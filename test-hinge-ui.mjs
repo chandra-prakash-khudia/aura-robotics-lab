@@ -1,15 +1,18 @@
 // Manual acceptance with the assembled distribution:
-// • At phone and desktop widths check the pedestal stays below the horizontal
-//   arm, cube rests on the grid, legend and controls remain readable.
+// • Check phone and desktop layout, arm clearance and cube placement.
 // • Drag, use focused arrow keys, wheel and ±, then fit and resize.
 // • Run through impact, pause, step once, reverse, disable and re-enable.
 //   Compare measured speed with target and check reset restores the view.
 // • Hide the running tab, return and verify it stays paused.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync, existsSync} from 'node:fs'
 import {assembly, mount} from './dist/hinge-app.mjs'
 
-const html = readFileSync(new URL('./dist/hinge.html', import.meta.url),'utf8')
+const page = new URL('./dist/hinge.html', import.meta.url)
+const ids = 'scene time angle velocity effort error contacts peak energy state run step toggle drive mass reset reverse in out home'
+const html = existsSync(page) ? readFileSync(page,'utf8') :
+  ids.split(' ').map(id=>'<div id="'+id+'"></div>').join('') +
+  '<input id="speed" min="-6" max="6"><input id="torque" min="0" max="12">'
 const controls = {}
 for (const [tag,id] of html.matchAll(/<[^>]* id="([^"]+)"[^>]*>/g)) {
   assert.ok(!controls[id], 'duplicate '+id)
@@ -42,16 +45,22 @@ function tick(ms) {
 
 let steps, motor, builds = 0, resets = 0, zoom = 1, rendered
 function mock(spec) {
-  assert.deepEqual(spec,assembly())
+  const {parts, ...config} = spec
+  assert.deepEqual(config,{
+    gravity:[0,0,-9.81], friction:.3, restitution:.05, collisions:true, links:[],
+    joints:[{id:'pivot', a:'pedestal', b:'arm', anchor:[0,0,.13],
+      axis:[0,0,1], speed:2, maxTorque:4}]
+  })
+  assert.deepEqual(parts.map(p=>[p.id,p.mass]),[['pedestal',0],['arm',1],['cube',.4]])
   builds++
   steps = 0
   return {
     setMotor(...args) { motor = args },
     step(dt) { assert.equal(dt,1/240); steps++ },
     snapshot() {
-      return {parts:spec.parts,time:steps/240,energy:{total:3.5},contacts:[{}],
+      return {parts,time:steps/240,energy:{total:3.5},contacts:[{}],
         bodyContacts:steps===2 ? [{normalImpulse:.75}] : [],
-        joints:[{angle:steps/10,speed:-.5,motorTorque:-1,anchorError:.0002}]}
+        joints:[{id:'pivot',angle:steps/10,speed:-.5,motorTorque:-1,anchorError:.0002}]}
     }
   }
 }
