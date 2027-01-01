@@ -31,19 +31,19 @@ export function mount(doc, createWorld, viewport, clock = window) {
     write('velocity', joint.speed.toFixed(3)+' rad/s')
     write('effort', joint.motorTorque.toFixed(3)+' N·m')
     write('error', (1000*joint.anchorError).toFixed(4)+' mm')
-    write('contacts', s.bodyContacts.length+' / '+s.contacts.length)
+    write('contacts', s.bodyContacts.length+' / '+s.contacts)
     write('peak', peak.toFixed(3)+' N·s')
-    const energy = s.energy.total ?? s.energy
-    write('energy', energy.toFixed(3)+' J')
+    write('energy', s.energy.total.toFixed(3)+' J')
   }
 
   function advance(count) {
     let s
     for (let i=0; i<count; i++) {
-      world.step(DT)
-      s = world.snapshot()
-      for (const hit of s.bodyContacts)
-        peak = Math.max(peak, hit.normalImpulse)
+      s = world.step(1)
+      for (const {a,b,normalImpulse} of s.bodyContacts) {
+        if ((a==='arm' && b==='cube') || (a==='cube' && b==='arm'))
+          peak = Math.max(peak, normalImpulse)
+      }
     }
     draw(s)
   }
