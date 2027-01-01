@@ -60,6 +60,9 @@ node test-arm-independent.mjs
 node test-arm-rate.mjs
 node test-arm-ui.mjs
 node test-arm-integration.mjs
+node test-articulation-project.mjs
+node test-articulation-ui.mjs
+node test-articulation-integration.mjs
 ```
 
 ## Experiments
@@ -76,6 +79,16 @@ node test-arm-integration.mjs
 Open [the workbench](dist/workbench.html) to drag and drop original component models onto a top-down virtual assembly grid. Place, move, rotate and wire boards, cameras, sensors, electrical parts, batteries, motor drivers, motors, wheels, structural links, joints and grippers. Check logical port compatibility, component mass and center of mass, save/open versioned JSON, and launch compatible battery–driver–brushed-motor chains into the Power Lab.
 
 The catalog has illustrative dimensions, mass, and interface ratings, not certified device-specific behavior. General assemblies do not yet run full mechanical or electrical physics; ports are logical, mechanical links are not physics constraints, and camera/MCU/sensor behavior is not simulated. The brushed-motor chain has an analytical stall estimate and a dynamic power experiment.
+
+## Articulation Workspace
+
+1. Drag and drop components in the [Hardware Workbench](dist/workbench.html). Use **Save JSON** before leaving to keep the original assembly and wiring. Click **Open Articulation Workspace** once to transfer the current assembly through the same tab’s session. You can also open [Articulation Workspace](dist/articulation.html) directly and import a Workbench JSON file or a versioned articulation JSON design.
+2. Review the imported draft. Mechanical links become rigid welds. The draft omits electrical and signal connections because they define no physics constraints and the workspace simulates no electronic circuits or servo electronics.
+3. Edit component geometry, mass and position. Use **Add revolute** to connect a fixed base directly to a moving part, or select an imported weld and choose **Make revolute**. Convert any weld attached to the intended base before setting its mass to **0 kg**. Set the joint anchor and rotation axis in world coordinates.
+4. Choose each joint’s drive mode independently, then run the physics simulation. Compare the drive commands with live joint telemetry to see how the mechanism responds.
+5. Save the design as versioned articulation JSON. Reloading restores the configured design and initial conditions. It does not resume a live simulation snapshot.
+
+Component geometry and masses are illustrative. The engine supports grounded serial chains of up to three revolute joints. Complex topologies, hard joint stops, CAD meshes and continuous collision detection (CCD) are unsupported. See [Articulated Mechanics](#articulated-mechanics) for mass, inertia and anchor restrictions.
 
 ## Power and Actuator Lab
 

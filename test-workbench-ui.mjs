@@ -24,6 +24,7 @@ near(rotate(rotate(rotate(rotate(.3)))),.3);
 const empty = {schema:'aura-workbench-v1',parts:[],connections:[]};
 const model = {
   deserializeAssembly:JSON.parse,
+  serializeAssembly:data => JSON.stringify(data,null,2)+'\n',
   validateAssembly(data) {
     if (data.schema !== empty.schema || !Array.isArray(data.connections) ||
         !data.parts.every(p => p.type === 'board' && Math.abs(p.x)<=10)) throw Error('Invalid assembly');
@@ -68,6 +69,9 @@ assert.match(html,/<svg id="board" tabindex="0"/);
 assert.match(read('workbench.css'),/#stage\s*\{[^}]*overflow:hidden/);
 assert.match(app,/board\.ondrop/);
 assert.doesNotMatch(html,/https?:\/\//);
+assert.match(html,/<button id="articulation"[^>]*>Open Articulation Workspace<\/button>/);
+assert.ok(html.includes('<a href="./articulation.html">'));
+assert.doesNotMatch(app,/\blocalStorage\b/);
 
 // Run the app handlers with local dependencies and a minimal DOM.
 const elements = Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(([,id]) => [id,{
@@ -92,12 +96,36 @@ Object.defineProperty(detail,'innerHTML',{set(markup) {
     dataset:{port}, focus(){ document.activeElement = this; }
   }));
 }});
+const events = [];
+let failStorage = false, failNavigation = false, currentAssembly;
+const sessionStorage = {
+  setItem(key,value) {
+    events.push(['set',key,value]);
+    if (failStorage) throw Error('Storage blocked');
+  },
+  removeItem(key) { events.push(['remove',key]); }
+};
+const location = {
+  assign(url) {
+    events.push(['assign',url]);
+    if (failNavigation) throw Error('Navigation blocked');
+  }
+};
 const handlers = app.slice(app.indexOf('const $'),app.indexOf("import('./assembly.mjs')"));
 runInNewContext(handlers+'\nstart(model);',{
-  ...renderer, document, ResizeObserver,
+  ...renderer, document, ResizeObserver, sessionStorage, location,
   model:{...model,CATALOG:[type],EMPTY_ASSEMBLY:empty,
-    analyzeAssembly:() => ({totalMass:0,warnings:[],powerChains:[]})}
+    analyzeAssembly(data) {
+      currentAssembly = structuredClone(data);
+      return {totalMass:0,warnings:[],powerChains:[]};
+    }}
 });
+
+const key = 'aura:articulation:transfer:v1';
+const navigate = ['assign','./articulation.html'];
+assert.deepEqual(events,[]);
+elements.articulation.onclick();
+assert.deepEqual(events.splice(0),[['set',key,model.serializeAssembly(empty)],navigate]);
 
 function checkOrigin(x,y) {
   const [,ox,oy] = board.innerHTML.match(/<pattern [^>]* x="([^"]+)" y="([^"]+)"/);
@@ -144,4 +172,26 @@ detail.onclick({target:destination,detail:0});
 assert.match(links.innerHTML,/p2\.out → p1\.in/);
 assert.ok(!detail.children.includes(destination));
 assert.equal(document.activeElement,selection);
+
+assert.equal(currentAssembly.parts.length,2);
+assert.deepEqual(currentAssembly.connections,[{id:'c1',
+  a:{part:'p2',port:'out'},b:{part:'p1',port:'in'}}]);
+const write = ['set',key,model.serializeAssembly(currentAssembly)];
+const fallback = /Save JSON.*open Articulation Workspace manually/i;
+assert.deepEqual(events,[]);
+failStorage = true;
+elements.articulation.onclick();
+assert.deepEqual(events.splice(0),[write]);
+assert.match(elements.status.textContent,fallback);
+
+failStorage = false;
+failNavigation = true;
+elements.status.textContent = '';
+elements.articulation.onclick();
+assert.deepEqual(events.splice(0),[write,navigate,['remove',key]]);
+assert.match(elements.status.textContent,fallback);
+
+failNavigation = false;
+elements.articulation.onclick();
+assert.deepEqual(events,[write,navigate]);
 console.log('Workbench UI tests passed');
