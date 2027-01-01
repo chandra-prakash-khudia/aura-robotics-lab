@@ -2,6 +2,26 @@
 import assert from 'node:assert/strict'
 import {assembly, DT} from './dist/hinge-app.mjs'
 
+assert.equal(DT,1/240)
+const spec = assembly()
+assert.deepEqual(spec.links,[])
+assert.ok(!('welds' in spec))
+assert.deepEqual(spec.gravity,[0,0,-9.81])
+assert.equal(spec.collisions,true)
+for (const value of [spec.friction,spec.restitution])
+  assert.ok(Number.isFinite(value) && value>=0 && value<=1)
+assert.deepEqual(spec.joints,[{id:'pivot',a:'pedestal',b:'arm',
+  anchor:[0,0,.13],axis:[0,0,1],speed:2,maxTorque:4}])
+
+// All boxes start axis-aligned. Require a strict gap on at least one axis.
+for (const [i,p] of spec.parts.entries()) {
+  assert.deepEqual(p.rotation,[0,0,0])
+  assert.ok(p.position[2]>=p.dimensions[2]/2)
+  for (const q of spec.parts.slice(0,i))
+    assert.ok(p.position.some((v,k)=>Math.abs(v-q.position[k]) >
+      (p.dimensions[k]+q.dimensions[k])/2),p.id+' overlaps '+q.id)
+}
+
 const engine = new URL('./dist/mechanism3d.mjs',import.meta.url)
 const {createMechanicalWorld} = await import(engine.href).catch(error=>{
   if (error.code !== 'ERR_MODULE_NOT_FOUND' || error.url !== engine.href) throw error
@@ -9,10 +29,8 @@ const {createMechanicalWorld} = await import(engine.href).catch(error=>{
   process.exit(1)
 })
 
-assert.equal(DT,1/240)
 const position = (s,id) => s.parts.find(p=>p.id===id).position
 const distance = (a,b) => Math.hypot(...a.map((n,i)=>n-b[i]))
-const spec = assembly()
 const world = createMechanicalWorld(spec)
 const initial = structuredClone(world.snapshot())
 assert.equal(initial.time,0)
@@ -26,6 +44,8 @@ function step() {
   const s = world.snapshot()
   assert.ok(Math.abs(s.time - ++ticks*DT)<1e-8,'fixed timestep')
   assert.deepEqual(position(s,'pedestal'),origin)
+  assert.ok(Array.isArray(s.contacts) && Array.isArray(s.bodyContacts))
+  assert.ok(Number.isFinite(s.energy.total ?? s.energy))
   const [j] = s.joints
   assert.equal(j.id,'pivot')
   assert.ok(j.anchorError>=0 && j.anchorError<.01,'anchor drift')
