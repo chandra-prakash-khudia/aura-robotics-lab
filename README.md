@@ -48,6 +48,9 @@ node test-power-ui.mjs
 node test-assembly.mjs
 node test-workbench-ui.mjs
 node test-workbench-integration.mjs
+node test-mechanism3d.mjs
+node test-mechanism3d-ui.mjs
+node test-mechanism3d-integration.mjs
 ```
 
 ## Experiments
@@ -92,3 +95,7 @@ Tests verify no-drag free fall, ideal hover, thrust and torque signs, angular dy
 The rover lab uses a planar kinematic robot and simplified collision/range sensor models. The navigation planner has access to the ground-truth obstacle geometry. The occupancy grid is a sensor-based visualization, not a complete unknown-map SLAM implementation; no neural network, ROS 2 runtime, camera images, motor electrical model or physical drivetrain is simulated. It is intentionally a starting point before integrating a higher-fidelity physics or robotics middleware stack.
 
 The simulator has no external APIs, accounts, or paid runtime dependencies; benchmark data is computed locally. Use this platform as a learning and algorithm-development tool, not as proof that code is safe to deploy on a physical robot.
+
+### 3D Mechanical Lab
+
+Open [3D Mechanical Lab](dist/mechanism3d.html). Import a Hardware Workbench JSON project, adjust initial XYZ positions and Euler angles, run deterministic fixed-timestep compound rigid-body experiments, apply an off-centre impulse, inspect energies and contacts, and save the 3D design. Mechanical links weld components into rigid groups; electrical and signal links do not. Component envelopes are cuboids with mass, rotated inertia and parallel-axis contributions. Gravity and approximate floor contact include friction and restitution. This stage does not simulate collisions between groups, articulated joints, actuators, electronics, or sensor output; overlapping envelopes are only approximate fixtures.
