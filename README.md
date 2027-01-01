@@ -55,6 +55,11 @@ node test-mechanism3d-articulation.mjs
 node test-hinge-ui.mjs
 node test-hinge-integration.mjs
 node test-hinge-render.mjs
+node test-arm-engine.mjs
+node test-arm-independent.mjs
+node test-arm-rate.mjs
+node test-arm-ui.mjs
+node test-arm-integration.mjs
 ```
 
 ## Experiments
@@ -104,12 +109,20 @@ The simulator has no external APIs, accounts, or paid runtime dependencies; benc
 
 Open [3D Mechanical Lab](dist/mechanism3d.html). Import a Hardware Workbench JSON project, adjust initial XYZ positions and Euler angles, run deterministic fixed-timestep compound rigid-body experiments, apply an off-centre impulse, inspect energies and contacts, and save the 3D design. Mechanical links weld components into rigid groups; electrical and signal links do not. Component envelopes are cuboids with mass, rotated inertia and parallel-axis contributions. Gravity and approximate floor contact include friction and restitution. This stage does not simulate collisions between groups, articulated joints, actuators, electronics, or sensor output; overlapping envelopes are only approximate fixtures.
 
-### Articulated Mechanics v1
+### Articulated Mechanics
 
-Open the [Hinge & Collision Lab](dist/hinge.html) to drive a hinged arm on a fixed base. Adjust the hinge motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
+Open the [Hinge & Collision Lab](dist/hinge.html) to drive a single velocity-controlled hinge on a fixed base. Adjust the motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
 
-Body-to-body collisions and joints are optional. The articulated scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
+Body-to-body collisions and joints are optional. The hinge scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
 
-Only independent single-hinge mechanisms are supported. The engine rejects any two hinges that share a welded body. Both open and closed multi-joint chains are unsupported.
+Open [Arm Lab](dist/arm.html) to command joint angles on a two-joint arm and compare the targets with live telemetry from the physics simulation. The engine provides `setServo` for position control. This experiment models a specific arm and does not predict the behavior of physical hardware or arbitrary Workbench assemblies.
 
-Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model has no joint limits, servos or mesh collisions.
+The engine supports independent single hinges and small serial chains of up to three revolute joints with one fixed base at an end. It rejects branches, cycles and chains with multiple fixed supports. For multi-joint chains, the engine validates these inclusive bounds on moving compounds.
+
+- Each mass must be between 0.01 and 100 kg. The heaviest moving compound may weigh at most 100 times the lightest.
+- The Frobenius norm of each inertia tensor must be ≤ 500 kg·m² and the Frobenius norm of its inverse must be ≤ 1e6 (kg·m²)⁻¹. The product of the maximum inertia norm and maximum inverse-inertia norm across moving compounds must be ≤ 1e5.
+- Each moving compound’s center-of-mass-to-anchor distance must be ≤ min(3 m, 6 times its RMS radius).
+
+Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model does not support hard joint stops, continuous collision detection, arbitrary CAD meshes or actual electronic servos.
+
+Serial-chain velocity and servo speed commands are bounded by 240π rad/s (approximately 754 rad/s) to leave sampling headroom. Strong impacts may still exceed the winding-measurement sampling limit; high-rate dynamic accuracy is not guaranteed. See [the engine source](dist/mechanism3d.mjs) for the exact input restrictions.

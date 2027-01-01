@@ -30,6 +30,11 @@ jobs:
       - run: node test-hinge-ui.mjs
       - run: node test-hinge-integration.mjs
       - run: node test-hinge-render.mjs
+      - run: node test-arm-engine.mjs
+      - run: node test-arm-independent.mjs
+      - run: node test-arm-rate.mjs
+      - run: node test-arm-ui.mjs
+      - run: node test-arm-integration.mjs
       - run: node test-power-ui.mjs
       - run: node test-power.mjs
       - run: node test-quad-ui.mjs
