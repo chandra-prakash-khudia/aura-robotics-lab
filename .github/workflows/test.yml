@@ -19,3 +19,18 @@ jobs:
       - run: node test-occupancy.mjs
       - run: node test-fidelity.mjs
       - run: node check-integration.mjs
+      - run: node test-assembly.mjs
+      - run: node test-builder-integration.mjs
+      - run: node test-builder-ui.mjs
+      - run: node test-hardware.mjs
+      - run: node test-mechanism3d-integration.mjs
+      - run: node test-mechanism3d-ui.mjs
+      - run: node test-mechanism3d.mjs
+      - run: node test-power-ui.mjs
+      - run: node test-power.mjs
+      - run: node test-quad-ui.mjs
+      - run: node test-quad.mjs
+      - run: node test-workbench-integration.mjs
+      - run: node test-workbench-ui.mjs
+      - run: node test-world3d-ui.mjs
+      - run: node test-world3d.mjs
