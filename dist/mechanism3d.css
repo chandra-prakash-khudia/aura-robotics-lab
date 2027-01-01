@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+body{margin:0;background:#09121b;color:#edf5fb;font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1550px;margin:auto;padding:20px 3vw}
+header,nav,.bar,.view{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #293945}
+h1{font-size:21px;margin:0;font-weight:550}
+strong,b{color:#74eccb;letter-spacing:.08em;margin-right:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px}
+section,aside{min-width:0}
+form,.bar,.metrics{background:#13212f;border:1px solid #293d4c;padding:15px}
+form{border-radius:14px;margin-bottom:16px}
+.bar{border-radius:14px 14px 0 0}
+b{margin-right:auto}
+.metrics{border-radius:0 0 14px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:10px}
+.metrics span,label,p{font-size:13px;color:#b3c7d6}
+output{display:block;color:white;font:16px/1.7 monospace;overflow-wrap:anywhere}
+.scene{position:relative;background:radial-gradient(ellipse at top,#20394a,#0c1824)}
+canvas{display:block;width:100%;height:clamp(330px,56vh,800px);touch-action:none;cursor:grab}
+.view{position:absolute;right:12px;top:12px}
+button,input,select{background:#1c3041;border:1px solid #40576a;border-radius:7px;color:inherit;font:inherit;min-height:39px;padding:7px 11px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+.primary{color:#062c26;background:#71e3c3;border-color:transparent}
+button:hover{filter:brightness(1.2)}
+:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ffc46e}
+input[type=number],select{display:block;width:100%;margin:5px 0 12px;background:#091621;color:white;padding:6px}
+input[type=checkbox]{min-height:auto}
+.row:not([hidden]){display:flex;gap:8px}
+.row label{flex:1;min-width:0}
+h2{font-size:16px;margin:0 0 12px}
+p{overflow-wrap:anywhere}
+form p{margin:8px 0 12px}
+#kick button{display:block;margin-top:12px}
+#error,#availability{color:#ffd28b}
+@media(max-width:850px){
+main{grid-template-columns:100%}
+canvas{height:43vh}
+.bar{padding:10px;gap:5px}
+button{padding:7px}
+.metrics{grid-template-columns:repeat(3,1fr)}
+}
+
+nav a{color:#a8d6e8;font-size:14px;text-underline-offset:3px;margin-right:4px}
