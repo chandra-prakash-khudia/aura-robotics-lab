@@ -43,6 +43,11 @@ node test-builder-ui.mjs
 node test-builder-integration.mjs
 node test-world3d.mjs
 node test-world3d-ui.mjs
+node test-power.mjs
+node test-power-ui.mjs
+node test-assembly.mjs
+node test-workbench-ui.mjs
+node test-workbench-integration.mjs
 ```
 
 ## Experiments
@@ -53,6 +58,16 @@ node test-world3d-ui.mjs
 4. **Replanning:** Place an obstacle in the planned corridor and choose a new goal. Re-plan or reset if a route is blocked.
 5. **Manual control:** Drive a differential-drive robot and compare the two wheel speeds when turning.
 6. **Instrumentation:** Export mission data and analyze pose, distance, collisions and runtime outside the simulator.
+
+## Modular Hardware Workbench
+
+Open [the workbench](dist/workbench.html) to drag and drop original component models onto a top-down virtual assembly grid. Place, move, rotate and wire boards, cameras, sensors, electrical parts, batteries, motor drivers, motors, wheels, structural links, joints and grippers. Check logical port compatibility, component mass and center of mass, save/open versioned JSON, and launch compatible battery–driver–brushed-motor chains into the Power Lab.
+
+The catalog has illustrative dimensions, mass, and interface ratings, not certified device-specific behavior. General assemblies do not yet run full mechanical or electrical physics; ports are logical, mechanical links are not physics constraints, and camera/MCU/sensor behavior is not simulated. The brushed-motor chain has an analytical stall estimate and a dynamic power experiment.
+
+## Power and Actuator Lab
+
+Open [Power Lab](dist/power.html) for one-quadrant averaged PWM brushed DC motor and battery experiments. Configure pack voltage, capacity, resistance, motor constants, load and inertia, vary duty, observe electrical and mechanical power, speed, charge and energy. This educational model excludes switching detail, regeneration, inductance and thermal behavior. Positive initial SOC below 1e-12 is outside the supported numerical range.
 
 ## 3D World and Contact Lab
 
