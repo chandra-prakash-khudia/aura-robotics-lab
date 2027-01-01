@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power workbench · AURA Robotics Lab</title>
+  <link rel="stylesheet" href="./power.css">
+  <script type="module" src="./power-app.mjs"></script>
+</head>
+<body>
+<header>
+  <strong>AURA <span>/ Robotics Lab</span></strong>
+  <nav aria-label="Workbenches">
+    <a href="./index.html">Rover</a><a href="./quad.html">Quad</a>
+    <a href="./builder.html">Builder</a><a href="./world.html">World</a>
+    <a href="./power.html" aria-current="page">Power</a>
+  </nav>
+</header>
+<main>
+  <div class="heading">
+    <h1>Power workbench</h1>
+    <span id="status" role="status">Waiting for power engine</span>
+    <time id="clock">0.000 s</time>
+    <button id="export" disabled>Export JSON</button>
+  </div>
+  <p id="import" role="status"></p>
+  <div class="layout">
+    <aside>
+      <h2>Test setup</h2>
+      <div id="presets" aria-label="Presets" role="group"></div>
+      <form id="setup">
+        <div id="fields"></div>
+        <p>K also sets back EMF in V/(rad/s).</p>
+        <button>Apply &amp; reset</button>
+        <p id="error" role="alert"></p>
+      </form>
+    </aside>
+    <article>
+      <section class="transport">
+        <button id="run" disabled>Run</button>
+        <button id="step" disabled>Step</button>
+        <button id="reset" disabled>Reset</button>
+        <label for="duty">PWM duty</label>
+        <input id="duty" type="range" min="0" max="100" disabled value="0">
+        <b data-value="duty" data-unit="%">0%</b>
+      </section>
+      <section>
+        <h2>Power flow <small>DC drive · 240 Hz</small></h2>
+        <div class="flow">
+          <div>
+            <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 7h44v26H6zM54 15v10M14 20h10m-5-5v10m12-5h10"/></svg>
+            <h3>Battery</h3>
+            <b data-value="soc" data-unit="%"></b> SOC
+            <meter id="charge" aria-label="State of charge" min="0" max="1" low=".15" optimum="1"></meter>
+            <div>OCV <b data-value="ocv" data-unit=" V"></b></div>
+            <b data-value="batteryCurrent" data-unit=" A"></b>
+          </div>
+          <div>
+            <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M3 32h6V8h14v24h12V8h14v24h8"/></svg>
+            <h3>PWM controller</h3>
+            <div>Bus <b data-value="busVoltage" data-unit=" V"></b></div>
+            <div>Out <b data-value="motorVoltage" data-unit=" V"></b></div>
+            <b data-value="terminalPower" data-unit=" W"></b>
+          </div>
+          <div>
+            <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M12 20a18 18 0 1 0 36 0a18 18 0 1 0 -36 0M2 20h10m36 0h10M22 28V12l8 11 8-11v16"/></svg>
+            <h3>Motor</h3>
+            <b data-value="rpm" data-unit=" RPM"></b>
+            <div><b data-value="motorCurrent" data-unit=" A"></b></div>
+            <b data-value="motorTorque" data-unit=" N·m"></b>
+          </div>
+          <div>
+            <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M4 20h18M38 20h18M22 5h16v30H22zM27 5v30m6-30v30"/></svg>
+            <h3>Load</h3>
+            <b id="load"></b>
+            <div><b data-value="loadPower" data-unit=" W"></b></div>
+            <span id="motion"></span>
+          </div>
+        </div>
+        <div class="ledger">
+          <div>Chemical draw<b data-value="batteryPower" data-unit=" W"></b></div>
+          <div>Pack loss<b data-value="internalLoss" data-unit=" W"></b></div>
+          <div>Motor input<b data-value="motorPower" data-unit=" W"></b></div>
+          <div>Copper loss<b data-value="copperLoss" data-unit=" W"></b></div>
+          <div>Mechanical<b data-value="mechanicalPower" data-unit=" W"></b></div>
+          <div>Friction<b data-value="frictionPower" data-unit=" W"></b></div>
+          <div>Back EMF<b data-value="backEmf" data-unit=" V"></b></div>
+          <div>Energy drawn<b data-value="energyWh" data-unit=" Wh"></b></div>
+        </div>
+      </section>
+      <section>
+        <h2>Trace history <small>Last 8 s · auto scale</small></h2>
+        <div id="charts"></div>
+        <div class="axis"><span>−8 s</span><span>−4 s</span><span>Now</span></div>
+      </section>
+    </article>
+  </div>
+  <footer>Each step advances 1/240 s. Presets start a fresh paused run with duty set.
+    Reset clears duty and restores the applied initial charge. Energy drawn measures chemical energy.
+    Stall requires 0.25 s of positive torque at zero speed.
+    Averaged one-quadrant PWM, no regeneration. Excludes BLDC switching, inductance and thermal effects.
+    Simulation only. No hardware safety certification.</footer>
+</main>
+</body>
+</html>

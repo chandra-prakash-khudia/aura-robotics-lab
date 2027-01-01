@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware Workbench · AURA</title>
+<link rel="stylesheet" href="./workbench.css">
+<script type="module" src="./workbench-app.mjs"></script>
+</head>
+<body>
+<header>
+  <h1><b>◈ AURA</b> Hardware Workbench</h1>
+  <nav><a href="./index.html">Robotics Lab</a><a href="./power.html">Power Lab</a><a href="./guide.html">Guide</a></nav>
+  <div><button id="clear">Clear</button> <button id="open">Open JSON</button> <button id="save" class="accent">Save JSON</button>
+  <input hidden type="file" id="file" accept=".json,application/json"></div>
+</header>
+<main>
+  <aside>
+    <h2>Parts library</h2>
+    <input type="search" id="search" placeholder="Search parts…" aria-label="Search parts">
+    <select id="category" aria-label="Category"></select>
+    <p>Drag onto the grid or choose a part and click to place.</p>
+    <div id="library"></div>
+  </aside>
+  <section>
+    <div class="tools">
+      <button id="move" aria-pressed="true">Move</button><button id="wire" aria-pressed="false">Connect</button>
+      <label><input type="checkbox" checked id="snap"> Snap 10 mm</label>
+      <button id="minus" aria-label="Zoom out">−</button><button id="home">Reset view</button><button id="plus" aria-label="Zoom in">+</button>
+    </div>
+    <div id="stage">
+      <svg id="board" tabindex="0" role="group" aria-label="Top view. Arrow keys move selected part or pan when deselected. R rotates. Delete removes. Escape deselects. Enter places chosen part."></svg>
+      <div id="hint">Choose a part to begin</div>
+    </div>
+    <div class="tools"><span id="scale"></span><span class="power">● Power</span><span class="signal">● Signal</span><span class="mechanical">● Mechanical</span></div>
+    <div id="status" role="status">Loading assembly model…</div>
+  </section>
+  <aside>
+    <h2>Assembly</h2><div id="summary"></div>
+    <h2>Inspector</h2>
+    <select id="selection" aria-label="Select placed part"></select>
+    <div id="detail"></div>
+    <div id="actions"><button id="rotate">Rotate 90°</button> <button id="remove">Delete</button></div>
+    <button id="place" class="accent" hidden>Place at view center</button>
+    <h2>Connections</h2><div id="links"></div>
+    <h2>Power test</h2><div id="chains"></div>
+    <p>All parts support mass and placement. Only battery → driver → brushed DC motor chains have illustrative fully-on stall estimates. No full circuit, physical dynamics, implicit wiring, MCU code or camera simulation.</p>
+  </aside>
+</main>
+<footer>Drag empty grid to pan · Scroll to zoom · Focus grid for arrows to move or pan, R to rotate, Enter to place · Esc cancels or deselects</footer>
+</body>
+</html>
