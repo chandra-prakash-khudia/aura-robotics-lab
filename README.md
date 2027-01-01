@@ -56,6 +56,8 @@ node test-hinge-ui.mjs
 node test-hinge-integration.mjs
 node test-hinge-render.mjs
 node test-arm-engine.mjs
+node test-arm-independent.mjs
+node test-arm-rate.mjs
 node test-arm-ui.mjs
 node test-arm-integration.mjs
 ```
@@ -115,6 +117,12 @@ Body-to-body collisions and joints are optional. The hinge scene is a demo only 
 
 Open [Arm Lab](dist/arm.html) to command joint angles on a two-joint arm and compare the targets with live telemetry from the physics simulation. The engine provides `setServo` for position control. This experiment models a specific arm and does not predict the behavior of physical hardware or arbitrary Workbench assemblies.
 
-The engine supports independent single hinges and small serial chains of up to three revolute joints with one fixed base at an end. Multi-joint chains require well-conditioned masses and inertias. The engine rejects extreme link mass ratios, branches, cycles and chains with multiple fixed supports.
+The engine supports independent single hinges and small serial chains of up to three revolute joints with one fixed base at an end. It rejects branches, cycles and chains with multiple fixed supports. For multi-joint chains, the engine validates these inclusive bounds on moving compounds.
 
-Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model does not support mesh collisions.
+- Each mass must be between 0.01 and 100 kg. The heaviest moving compound may weigh at most 100 times the lightest.
+- The Frobenius norm of each inertia tensor must be ≤ 500 kg·m² and the Frobenius norm of its inverse must be ≤ 1e6 (kg·m²)⁻¹. The product of the maximum inertia norm and maximum inverse-inertia norm across moving compounds must be ≤ 1e5.
+- Each moving compound’s center-of-mass-to-anchor distance must be ≤ min(3 m, 6 times its RMS radius).
+
+Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model does not support hard joint stops, continuous collision detection, arbitrary CAD meshes or actual electronic servos.
+
+Serial-chain velocity and servo speed commands are bounded by 240π rad/s (approximately 754 rad/s) to leave sampling headroom. Strong impacts may still exceed the winding-measurement sampling limit; high-rate dynamic accuracy is not guaranteed. See [the engine source](dist/mechanism3d.mjs) for the exact input restrictions.

@@ -255,6 +255,11 @@ function floor(b,mu,bounce,threshold,solve) {
 }
 
 const H = DT/2;
+// Nearest-turn winding requires < pi radians of relative twist per H.
+// Allow chain commands up to pi/2 per sample (~754 rad/s), leaving
+// half the range for deviations. External impulses can still exceed
+// the sampling limit and alias the measured angle.
+const ARM_RATE = Math.PI/(2*H);
 const length = v => Math.hypot(...v);
 const clamp = (x,r) => Math.max(-r,Math.min(x,r));
 const shifted = (p,n,d) => add(p,scale(n,d));
@@ -428,7 +433,7 @@ function patchSolver(patch) {
 
 function motor(j,speed,maxTorque) {
   check(j,'joint id');
-  number(speed,-1e6,1e6,'speed');
+  number(speed,-j.rateLimit,j.rateLimit,'speed');
   number(maxTorque,0,1e12,'maxTorque');
   Object.assign(j,{speed,maxTorque,mode:'velocity',targetAngle:null});
 }
@@ -453,7 +458,7 @@ function hinges(bodies,specs) {
     b.neighbors.add(a);
     const anchor = vector(s.anchor,'anchor',1e4), axis = vector(s.axis,'axis',1e6);
     check(length(axis)>1e-12,'axis');
-    const j = {id:s.id,a,b,axis:unit(axis),r:sub(anchor,a.position),s:sub(anchor,b.position),angle:0,J:0};
+    const j = {id:s.id,a,b,axis:unit(axis),r:sub(anchor,a.position),s:sub(anchor,b.position),angle:0,J:0,rateLimit:1e6};
     motor(j,s.speed,s.maxTorque);
     return j;
   });
@@ -514,6 +519,10 @@ function assemblies(joints) {
     check(edges.length===nodes.size-1,'hinge cycle');
     check(edges.length<=3 && links.length===edges.length &&
       [...nodes].every(b => b.neighbors.size <= (b.mass ? 2 : 1)),'grounded serial chain');
+    for (const joint of edges) {
+      joint.rateLimit = ARM_RATE;
+      number(joint.speed,-ARM_RATE,ARM_RATE,'speed');
+    }
     // Moving compounds: .01..100 kg, mass spread <=100. Frobenius
     // norms bound largest moment and reciprocal smallest moment across
     // all poses. Require moments within [1e-6,500] kg m² and spread
@@ -761,7 +770,7 @@ export function createMechanicalWorld(spec) {
     check(j,'joint id');
     number(targetAngle,-Math.PI,Math.PI,'targetAngle');
     number(maxTorque,0,1e12,'maxTorque');
-    number(maxSpeed,0,1e6,'maxSpeed');
+    number(maxSpeed,0,j.rateLimit,'maxSpeed');
     Object.assign(j,{mode:'position',targetAngle,maxTorque,maxSpeed});
   }
   return {step,snapshot,applyImpulse,setMotor,setServo};
