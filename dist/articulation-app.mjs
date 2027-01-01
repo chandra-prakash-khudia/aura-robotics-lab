@@ -115,7 +115,7 @@ export function controller(model, engine, assembly) {
   }
 }
 
-export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=window) {
+export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=window,instruments) {
   const app = controller(model,engine,assembly)
   const el = id => doc.getElementById(id)
   const show = (id,value) => { el(id).textContent = value }
@@ -199,6 +199,7 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
   const fmt = (n,digits=4) => Number.isFinite(n)?n.toFixed(digits):'—'
   function render(s) {
     snapshot=s
+    if (s) instruments?.sample(s)
     draw()
     show('time',s?fmt(s.time)+' s':'—')
     const total = s?.totalEnergy ?? s?.energy?.total ?? (typeof s?.energy==='number'?s.energy:null)
@@ -224,6 +225,7 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
     pause()
     remainder=0
     show('problem','')
+    instruments?.reset()
     try {
       render(app.reset())
       show('state','Ready')
@@ -233,8 +235,9 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
       show('problem','Cannot simulate · '+error.message)
     }
   }
-  function refresh(part,joint,link) {
+  function refresh(part,joint,link,replace=false) {
     project=app.project
+    instruments?.setDesign(project.spec,replace)
     const {parts,links,joints}=project.spec
     const names=parts.map(p => [p.id,p.id])
     options('part',names,part)
@@ -261,7 +264,7 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
       attempt(() => {
         const result=action()
         refresh(selection==='part'?result:undefined,selection==='joint'?result:undefined,
-          selection==='link'?String(result):undefined)
+          selection==='link'?String(result):undefined,id==='demo'||id==='empty')
       })
     }
   }
@@ -320,13 +323,14 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
   el('near').onclick=() => camera.magnify(1.25)
   el('far').onclick=() => camera.magnify(.8)
   el('open').onclick=() => el('file').click()
+  const replaced=()=>refresh(undefined,undefined,undefined,true)
   el('file').onchange=async () => {
     const file=el('file').files[0]
     if (!file) return
     el('file').value=''
     try {
       const text=await file.text()
-      attempt(() => { app.read(text); refresh() })
+      attempt(() => { app.read(text); replaced() })
     } catch (error) { show('notice',error.message) }
   }
   el('save').onclick=() => attempt(() => {
@@ -337,5 +341,5 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
     clock.setTimeout(() => URL.revokeObjectURL(link.href),1000)
   })
   refresh()
-  attempt(() => app.transfer(clock.sessionStorage,refresh))
+  attempt(() => app.transfer(clock.sessionStorage,replaced))
 }

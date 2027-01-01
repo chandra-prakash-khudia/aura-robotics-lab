@@ -34,6 +34,10 @@ td,th {padding:8px;border-bottom:1px solid #31475b}
 th {color:#abc1d2}
 :is(th,td):first-child {text-align:left}
 #notice:not(:empty),#problem:not(:empty) {background:#422e22;color:#ffd399;padding:12px;overflow-wrap:anywhere}
+#instrumentError,#instrumentNotice {color:#ffd399;overflow-wrap:anywhere}
+#instruments>div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;background:#081521;border-radius:8px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}
+#instruments span {grid-column:1/-1;color:#70e4c4;font:13px/1.6 ui-monospace,monospace}
+#instruments button {font-size:12px;padding:5px 9px}
 @media(max-width:1050px){
   main {grid-template-columns:1fr 1fr}
   article {grid-column:1/-1;grid-row:1}
