@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arm Lab · AURA</title>
+<link rel="stylesheet" href="./arm.css">
+<main>
+<header><h1><span>AURA</span> Arm Lab</h1><small>02 LINKS / 240 Hz</small></header>
+<p id="notice" role="alert">Loading simulation…</p>
+<fieldset id="lab" disabled aria-label="Arm simulation">
+<section>
+<div class="bar"><strong id="state" role="status">Paused</strong><span id="time"></span>
+<button id="far" aria-label="Zoom out">−</button><button id="near" aria-label="Zoom in">+</button><button id="home">Reset view</button></div>
+<canvas id="scene" tabindex="0" aria-label="Arm in world coordinates" aria-describedby="camera"></canvas>
+<p id="camera">Drag or use arrow keys to orbit · Scroll to zoom</p>
+<div class="bar"><button id="run">Run</button><button id="step">Step 1 tick</button><button id="reset">Reset arm</button></div>
+<h2>End effector <small>WORLD / m</small></h2>
+<div class="bar tip">X <b id="x"></b> Y <b id="y"></b> Z <b id="z"></b></div>
+</section>
+<aside>
+<section><h2>Lift &amp; return</h2>
+<p>Run with both servos enabled. Select Lift, watch the tip rise, then return to horizontal.</p>
+<button id="lift">Lift (−50°, +70°)</button> <button id="return">Return (0°, 0°)</button></section>
+<section class="shoulder">
+<h2>01 · Shoulder <label><input type="checkbox" id="shoulder-enabled" aria-label="Enable shoulder servo"> Enabled</label></h2>
+<label for="shoulder-goal">Position <output id="shoulder-degrees"></output></label>
+<input type="range" id="shoulder-goal" min="-180" max="180" value="0" aria-label="shoulder position in degrees">
+<label for="shoulder-limit">Torque limit <output id="shoulder-cap"></output></label>
+<input type="range" id="shoulder-limit" min="0.5" max="24" step="0.5" aria-label="shoulder torque limit in newton metres">
+<dl><dt>Angle</dt><dd id="shoulder-angle"></dd><dt>Target</dt><dd id="shoulder-target"></dd><dt>Motor torque</dt><dd id="shoulder-torque"></dd><dt>Anchor error</dt><dd id="shoulder-error"></dd></dl>
+</section>
+<section class="elbow">
+<h2>02 · Elbow <label><input type="checkbox" id="elbow-enabled" aria-label="Enable elbow servo"> Enabled</label></h2>
+<label for="elbow-goal">Position <output id="elbow-degrees"></output></label>
+<input type="range" id="elbow-goal" min="-180" max="180" value="0" aria-label="elbow position in degrees">
+<label for="elbow-limit">Torque limit <output id="elbow-cap"></output></label>
+<input type="range" id="elbow-limit" min="0.5" max="24" step="0.5" aria-label="elbow torque limit in newton metres">
+<dl><dt>Angle</dt><dd id="elbow-angle"></dd><dt>Target</dt><dd id="elbow-target"></dd><dt>Motor torque</dt><dd id="elbow-torque"></dd><dt>Anchor error</dt><dd id="elbow-error"></dd></dl>
+</section>
+</aside>
+</fieldset>
+<footer>Each link is 0.40 m and 1 kg. Relative targets span ±180° about +Y. Positive angles turn +X toward −Z. Servo speed setting 2 rad/s · Limits 0.5–24 N·m · Gravity 9.80665 m/s². Weak or disabled drives can drop under load. Idealized rigid bodies with floor and body collisions.</footer>
+</main>
+<script type="module">
+import { mount } from './arm-app.mjs'
+const notice = document.getElementById('notice')
+try {
+  const { createMechanicalWorld } = await import('./mechanism3d.mjs')
+  const { viewport } = await import('./hinge-render.mjs')
+  mount(document,createMechanicalWorld,viewport)
+  notice.hidden = true
+} catch (error) {
+  notice.textContent = 'Arm Lab unavailable. Check the serial-chain servo engine and hinge renderer. '+error.message
+}
+</script>
+</html>

@@ -1,6 +1,3 @@
-// Original candidate: Local Node 20.19.2 run passed 13 supplied legacy and 12 articulation cases.
-// Peak anchor error over 2400 ticks was 0.0391 mm (rounded up).
-// Equal 1 mg cubes retained 5e-7 J after their elastic collision.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createMechanicalWorld,DT} from './dist/mechanism3d.mjs';
@@ -185,12 +182,20 @@ test('passive hinge arrests off-axis rotation but allows axial spin', () => {
   assert.ok(j.anchorError<.001);
 });
 
+test('accepts a fixed-base serial chain with two comparable links', () => {
+  const parts = [...arm,part('c',[1.5,0,2],1,[1,.08,.08])];
+  const second = {...joint,id:'k',a:'b',b:'c',anchor:[1,0,2]};
+  const w = world(parts,{gravity,collisions:false,joints:[joint,second]});
+  const {joints} = w.step();
+  assert.equal(joints.length,2);
+  for (const j of joints) assert.ok(Number.isFinite(j.speed) && j.anchorError<.001);
+});
+
 test('rejects a two-hinge chain with a 1 mg link and 1 kg payload at creation', () => {
   const parts = [arm[0],{...arm[1],mass:1e-6},part('c',[1,0,2],1)];
   const second = {...joint,id:'k',a:'b',b:'c',anchor:[1,0,2]};
   for (const joints of [[joint,second],[second,joint]]) {
-    assert.throws(() => world(parts,{gravity,collisions:false,joints}),
-      {name:'RangeError',message:/shared hinge endpoint/});
+    assert.throws(() => world(parts,{gravity,collisions:false,joints}),RangeError);
   }
 });
 
@@ -198,7 +203,7 @@ test('rejects shared fixed bases and different part IDs on one welded body', () 
   const parts = [...arm,part('c',[2,0,2]),part('d',[3,0,2])];
   for (const b of ['a','c']) {
     const joints = [joint,{...joint,id:'k',a:'d',b}];
-    assert.throws(() => world(parts,{links:[{a:'b',b:'c'}],joints}),/shared hinge endpoint/);
+    assert.throws(() => world(parts,{links:[{a:'b',b:'c'}],joints}),RangeError);
   }
 });
 

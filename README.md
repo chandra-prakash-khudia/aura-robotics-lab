@@ -55,6 +55,9 @@ node test-mechanism3d-articulation.mjs
 node test-hinge-ui.mjs
 node test-hinge-integration.mjs
 node test-hinge-render.mjs
+node test-arm-engine.mjs
+node test-arm-ui.mjs
+node test-arm-integration.mjs
 ```
 
 ## Experiments
@@ -104,12 +107,14 @@ The simulator has no external APIs, accounts, or paid runtime dependencies; benc
 
 Open [3D Mechanical Lab](dist/mechanism3d.html). Import a Hardware Workbench JSON project, adjust initial XYZ positions and Euler angles, run deterministic fixed-timestep compound rigid-body experiments, apply an off-centre impulse, inspect energies and contacts, and save the 3D design. Mechanical links weld components into rigid groups; electrical and signal links do not. Component envelopes are cuboids with mass, rotated inertia and parallel-axis contributions. Gravity and approximate floor contact include friction and restitution. This stage does not simulate collisions between groups, articulated joints, actuators, electronics, or sensor output; overlapping envelopes are only approximate fixtures.
 
-### Articulated Mechanics v1
+### Articulated Mechanics
 
-Open the [Hinge & Collision Lab](dist/hinge.html) to drive a hinged arm on a fixed base. Adjust the hinge motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
+Open the [Hinge & Collision Lab](dist/hinge.html) to drive a single velocity-controlled hinge on a fixed base. Adjust the motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
 
-Body-to-body collisions and joints are optional. The articulated scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
+Body-to-body collisions and joints are optional. The hinge scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
 
-Only independent single-hinge mechanisms are supported. The engine rejects any two hinges that share a welded body. Both open and closed multi-joint chains are unsupported.
+Open [Arm Lab](dist/arm.html) to command joint angles on a two-joint arm and compare the targets with live telemetry from the physics simulation. The engine provides `setServo` for position control. This experiment models a specific arm and does not predict the behavior of physical hardware or arbitrary Workbench assemblies.
 
-Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model has no joint limits, servos or mesh collisions.
+The engine supports independent single hinges and small serial chains of up to three revolute joints with one fixed base at an end. Multi-joint chains require well-conditioned masses and inertias. The engine rejects extreme link mass ratios, branches, cycles and chains with multiple fixed supports.
+
+Contacts are approximate and checked at discrete time steps, so fast objects can pass through one another between checks. The model does not support mesh collisions.

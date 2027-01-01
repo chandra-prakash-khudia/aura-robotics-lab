@@ -1,6 +1,6 @@
 // SI, right-handed Z-up. Welded cuboids contribute their full stated mass
-// even where they overlap. Optional discrete OBB contacts and disjoint
-// single-hinge pairs only. No chains, loops, CCD, limits, servos or arbitrary meshes.
+// even where they overlap. Discrete OBB contacts, revolute pairs and
+// short grounded serial arms. No loops, CCD, limits or arbitrary meshes.
 export const DT = 1 / 240;
 const axes = [[1,0,0], [0,1,0], [0,0,1]];
 const zero = () => [0,0,0];
@@ -91,7 +91,7 @@ function compound(parts) {
       }
     }
   }
-  return {id:parts[0].id,parts,mass,position,vertices,inv:mass ? inverse(I) : I,
+  return {id:parts[0].id,parts,mass,position,vertices,I,inv:mass ? inverse(I) : I,
     im:mass ? 1/mass : 0,q:[0,0,0,1],v:zero(),L:zero()};
 }
 
@@ -430,7 +430,12 @@ function motor(j,speed,maxTorque) {
   check(j,'joint id');
   number(speed,-1e6,1e6,'speed');
   number(maxTorque,0,1e12,'maxTorque');
-  Object.assign(j,{speed,maxTorque});
+  Object.assign(j,{speed,maxTorque,mode:'velocity',targetAngle:null});
+}
+function driveSpeed(j) {
+  // 100 ms proportional time constant. Saturate requested velocity,
+  // never the measured twist or its rate under an external load.
+  return j.mode==='velocity' ? j.speed : clamp(10*(j.targetAngle-j.angle),j.maxSpeed);
 }
 function hinges(bodies,specs) {
   const owners = new Map(), ids = new Set();
@@ -443,9 +448,7 @@ function hinges(bodies,specs) {
     ids.add(s.id);
     const a = owners.get(s.a), b = owners.get(s.b);
     check(a && b && a!==b && (a.mass || b.mass),'joint endpoints');
-    // Until the planned multi-joint solver can support chains under gravity,
-    // v1 allows one hinge per welded body, including fixed bases.
-    check(!a.neighbors.size && !b.neighbors.size,'shared hinge endpoint');
+    check(!a.neighbors.has(b),'duplicate hinge loop');
     a.neighbors.add(b);
     b.neighbors.add(a);
     const anchor = vector(s.anchor,'anchor',1e4), axis = vector(s.axis,'axis',1e6);
@@ -480,7 +483,7 @@ function hinge(j) {
   }
   for (const e of axes) append(linear(a,b,p,q,e),clamp(-.6*dot(error,e)/H,2));
   for (const e of [u,cross(n,u)]) append(row(a,b,zero(),e,e),clamp(-.25*dot(tilt,e)/H,5));
-  append(row(a,b,zero(),n,n),j.speed);
+  append(row(a,b,zero(),n,n),driveSpeed(j));
   const drive = rows.pop();
   j.J = 0;
   return () => {
@@ -491,7 +494,143 @@ function hinge(j) {
   };
 }
 
-function substep(bodies,joints,collisions,g,mu,bounce) {
+// Validate welded components, independent of endpoint direction and spec order.
+// A connected simple graph with n-1 edges and degree <=2 is a path.
+function assemblies(joints) {
+  const seen = new Set(), groups = [];
+  for (const j of joints) {
+    if (seen.has(j.a)) continue;
+    const nodes = new Set([j.a]);
+    for (const b of nodes) {
+      seen.add(b);
+      for (const other of b.neighbors) nodes.add(other);
+    }
+    const edges = joints.filter(e => nodes.has(e.a));
+    if (edges.length===1) {
+      groups.push(() => hinge(j));
+      continue;
+    }
+    const links = [...nodes].filter(b => b.mass);
+    check(edges.length===nodes.size-1,'hinge cycle');
+    check(edges.length<=3 && links.length===edges.length &&
+      [...nodes].every(b => b.neighbors.size <= (b.mass ? 2 : 1)),'grounded serial chain');
+    // Moving compounds: .01..100 kg, mass spread <=100. Frobenius
+    // norms bound largest moment and reciprocal smallest moment across
+    // all poses. Require moments within [1e-6,500] kg m² and spread
+    // bound <=1e5. Moving anchor arms <=3 m and <=6 RMS radii.
+    const norm = A => Math.hypot(...A.flat());
+    const masses = links.map(b => b.mass);
+    const hi = Math.max(...links.map(b => norm(b.I)));
+    const inv = Math.max(...links.map(b => norm(b.inv)));
+    check(Math.min(...masses)>=.01 && Math.max(...masses)<=100 &&
+      Math.max(...masses)<=100*Math.min(...masses),'chain mass conditioning');
+    check(hi<=500 && inv<=1e6 && hi*inv<=1e5,'chain inertia conditioning');
+    for (const {a,b,r,s} of edges) for (const [body,v] of [[a,r],[b,s]]) {
+      if (!body.mass) continue;
+      const rms = Math.sqrt(body.I.reduce((sum,row,i) => sum+row[i],0)/(2*body.mass));
+      check(length(v)<=Math.min(3,6*rms),'chain anchor conditioning');
+    }
+    groups.push(() => arm(links,edges));
+  }
+  return groups;
+}
+
+// Dense rows over the moving bodies. Eliminate all five bilateral rows
+// per hinge before projecting ANY drive. Modified Gram-Schmidt in the
+// inverse mass metric gives a simultaneous solve even for shared bodies.
+function arm(links,edges) {
+  const rows = [], drives = [];
+  const metric = (c,d) => c.terms.reduce((sum,t,i) =>
+    sum+dot(t.v,d.terms[i].dv)+dot(t.x,d.terms[i].dw),0);
+  function project(j,v,x,y,target) {
+    const terms = links.map(b => ({
+      b,v:b===j.a ? scale(v,-1) : b===j.b ? v : zero(),
+      x:b===j.a ? scale(x,-1) : b===j.b ? y : zero()
+    }));
+    const c = {terms,target};
+    for (const d of rows) {
+      const f = metric(c,d)/d.k;
+      c.target -= f*d.target;
+      terms.forEach((t,i) => {
+        t.v = shifted(t.v,d.terms[i].v,-f);
+        t.x = shifted(t.x,d.terms[i].x,-f);
+      });
+    }
+    for (const t of terms) {
+      t.dv = scale(t.v,t.b.im);
+      t.dw = response(t.b,t.x);
+    }
+    c.k = metric(c,c);
+    return c;
+  }
+  for (const j of edges) {
+    const {p,q,n,m,error} = geometry(j);
+    const u = tangent(n), tilt = cross(n,m);
+    for (const e of axes)
+      rows.push(project(j,e,cross(p,e),cross(q,e),clamp(-.6*dot(error,e)/H,2)));
+    for (const e of [u,cross(n,u)])
+      rows.push(project(j,zero(),e,e,clamp(-.25*dot(tilt,e)/H,5)));
+    j.J = 0;
+  }
+  for (const j of edges) if (j.maxTorque) {
+    const n = rotate(j.a.q,j.axis);
+    drives.push({...project(j,zero(),n,n,driveSpeed(j)),j,limit:j.maxTorque*H});
+  }
+  const residual = c => c.terms.reduce((r,t) =>
+    r-dot(t.v,t.b.v)-dot(t.x,t.b.w),c.target);
+  function apply(c,J) {
+    for (const {b,v,x,dv,dw} of c.terms) {
+      b.v = shifted(b.v,dv,J);
+      b.L = shifted(b.L,x,J);
+      b.w = shifted(b.w,dw,J);
+    }
+  }
+
+  // Minimize 1/2 J'KJ - rhs'J over the torque box. Enumerate at most
+  // 27 faces (including the interior), solving free coordinates exactly.
+  // Cache principal inverses, padding unused coordinates by identity.
+  const K = drives.map(c => drives.map(d => metric(c,d)));
+  const cache = new Map();
+  function bounded(rhs) {
+    let best, cost = Infinity;
+    for (let code=0;code<3**drives.length;code++) {
+      let mask = 0;
+      const fixed = drives.map(({limit},i) => {
+        const digit = Math.floor(code/3**i)%3;
+        if (!digit) mask |= 1<<i;
+        return digit===2 ? -limit : digit*limit;
+      });
+      const free = i => mask & (1<<i);
+      if (!cache.has(mask)) cache.set(mask,inverse(axes.map((row,i) =>
+        row.map((x,k) => free(i) && free(k) ? K[i][k] : x))));
+      const product = (row,v) => row.reduce((s,x,i) => s+x*v[i],0);
+      const r = rhs.map((x,i) => x-product(K[i],fixed));
+      const J = fixed.map((x,i) => free(i) ? product(r,cache.get(mask)[i]) : x);
+      if (J.some((x,i) => Math.abs(x)>drives[i].limit)) continue;
+      if (!code) return J;
+      const value = J.reduce((s,x,i) => s+x*(.5*product(K[i],J)-rhs[i]),0);
+      if (value<cost) {
+        best = J;
+        cost = value;
+      }
+    }
+    return best;
+  }
+  return () => {
+    for (const c of rows) apply(c,residual(c)/c.k);
+    if (!drives.length) return;
+    // Remove the previous accumulated drive response from the residual
+    // so contact iterations share a single substep impulse budget.
+    const J = bounded(drives.map((c,i) =>
+      drives.reduce((r,d,k) => r+K[i][k]*d.j.J,residual(c))));
+    drives.forEach((c,i) => {
+      apply(c,J[i]-c.j.J);
+      c.j.J = J[i];
+    });
+  };
+}
+
+function substep(bodies,joints,groups,collisions,g,mu,bounce) {
   for (const b of bodies) if (b.mass) drift(b,g,H);
   for (const j of joints) {
     // Measure actual twist between body frames and unwrap across ±pi.
@@ -533,8 +672,12 @@ function substep(bodies,joints,collisions,g,mu,bounce) {
     if (patch.length>1) constraints.push(patchSolver(patch));
     constraints.push(...corners);
   }
-  constraints.push(...joints.map(hinge));
-  for (let i=0;i<16;i++) for (const solve of constraints) solve();
+  // One block per component. Isolated arms solve in one pass. Alternate
+  // with unilateral contacts when present, preserving v1's pair schedule.
+  const hasArm = groups.length < joints.length;
+  const passes = !hasArm ? 16 : constraints.length ? 32 : 1;
+  constraints.push(...groups.map(make => make()));
+  for (let i=0;i<passes;i++) for (const solve of constraints) solve();
   return {patches,contacts};
 }
 
@@ -550,6 +693,7 @@ export function createMechanicalWorld(spec) {
   const parts = Array.from(spec.parts,p => readPart(p,extended)).sort((p,q) => p.id < q.id ? -1 : p.id > q.id ? 1 : 0);
   const bodies = components(parts,spec.links);
   const joints = hinges(bodies,specs);
+  const groups = assemblies(joints);
   const threshold = Math.max(1e-5,1.5*Math.abs(g[2])*DT);
   let ticks = 0;
   let contacts = bodies.reduce((n,b) => n+(b.mass ? floor(b,mu,bounce,threshold,false) : 0),0);
@@ -575,7 +719,7 @@ export function createMechanicalWorld(spec) {
       state.joints = joints.map(j => {
         const {a,b} = j, {n,error} = geometry(j);
         return {id:j.id,angle:j.angle,speed:dot(n,sub(response(b,b.L),response(a,a.L))),
-          motorTorque:j.J/H,anchorError:length(error)};
+          mode:j.mode,targetAngle:j.targetAngle,motorTorque:j.J/H,anchorError:length(error)};
       });
       state.bodyContacts = [...patches.values()].flat().map(({a,b,n,point,J}) =>
         ({a:a.id,b:b.id,point:[...point],normal:[...n],normalImpulse:J??0}));
@@ -586,8 +730,8 @@ export function createMechanicalWorld(spec) {
     check(Number.isInteger(count) && count >= 0 && count <= 1e6,'ticks');
     for (let i=0;i<count;i++) {
       if (extended) {
-        const first = substep(bodies,joints,collisions,g,mu,bounce);
-        ({patches,contacts} = substep(bodies,joints,collisions,g,mu,bounce));
+        const first = substep(bodies,joints,groups,collisions,g,mu,bounce);
+        ({patches,contacts} = substep(bodies,joints,groups,collisions,g,mu,bounce));
         // Report the latest manifold per part pair, including impacts
         // that rebounded clear before the second half of this tick.
         for (const [key,patch] of first.patches) {
@@ -612,5 +756,13 @@ export function createMechanicalWorld(spec) {
   function setMotor(id,speed,maxTorque) {
     motor(joints.find(j => j.id===id),speed,maxTorque);
   }
-  return {step,snapshot,applyImpulse,setMotor};
+  function setServo(id,targetAngle,maxTorque,maxSpeed=2) {
+    const j = joints.find(j => j.id===id);
+    check(j,'joint id');
+    number(targetAngle,-Math.PI,Math.PI,'targetAngle');
+    number(maxTorque,0,1e12,'maxTorque');
+    number(maxSpeed,0,1e6,'maxSpeed');
+    Object.assign(j,{mode:'position',targetAngle,maxTorque,maxSpeed});
+  }
+  return {step,snapshot,applyImpulse,setMotor,setServo};
 }
