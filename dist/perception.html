@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perception Lab · AURA</title>
+<link rel="stylesheet" href="./perception.css">
+<script type="module" src="./perception-app.mjs"></script>
+</head>
+<body>
+<header><nav><strong>AURA <span>/ Robotics</span></strong><a href="./articulation.html">Articulation</a><a href="./workbench.html">Workbench ↗</a><a href="./index.html">Home</a></nav></header>
+<main>
+<div class="row"><h1>Perception Lab</h1>
+<div class="actions"><button id="demo">Load demo</button><button id="import">Import JSON</button>
+<input hidden type="file" id="file" accept=".json,application/json">
+<button id="export" class="accent">Export frame ↓</button></div></div>
+<p id="error" role="alert"></p>
+<div class="layout">
+<section class="panel settings">
+<h2>Camera setup</h2>
+<p id="source">Articulation design or Workbench JSON</p>
+<form id="camera">
+<label>Mount part<select name="part" required></select></label>
+<div id="vectors"></div>
+<div class="grid">
+<label>Width · px<input name="width" type="number" min="8" max="96" required value="80"></label>
+<label>Height · px<input name="height" type="number" min="8" max="72" required value="60"></label>
+<label>Vertical FOV · °<input name="verticalFovDeg" type="number" min="10" max="120" step="any" required value="52"></label>
+<label>Max range · m<input name="maxRange" type="number" min=".01" max="100" step="any" required value="2"></label>
+</div>
+<button class="accent">Apply camera</button>
+<small id="dirty">Views and export use the applied camera.</small>
+</form>
+</section>
+<div class="workspace">
+<section class="panel row controls">
+<div class="actions"><button class="accent" id="run">▶ Run</button><button id="step">Step</button><button id="reset">Reset</button></div>
+<output id="time">Loading…</output>
+</section>
+<div class="views">
+<section class="panel"><div class="row"><h2>Optical depth</h2><small>METERS</small></div>
+<canvas id="depth" aria-label="Depth heat map"></canvas>
+<div class="scale">0<div></div><span id="far"></span></div></section>
+<section class="panel"><div class="row"><h2>Object ID</h2><small>MASK</small></div>
+<canvas id="mask" aria-label="Object identity mask"></canvas>
+<div id="legend"></div></section>
+</div>
+<section class="panel"><div class="row"><h2>Pixel inspector</h2><small>Hover or tap either view</small></div>
+<output id="probe">No frame</output></section>
+<section class="panel"><h2>Pinhole intrinsics</h2>
+<p id="calibration"></p>
+<p>Square pixels · top-left origin · centers at (x + 0.5, y + 0.5). Camera points in meters follow right, down, forward.</p>
+<p>Ideal geometry only. Rays hit oriented boxes and ground, excluding the entire mounted body. The range limit uses slant distance. No RGB, distortion, noise or measured calibration.</p>
+<small>240 Hz physics · 24 ticks per step · target 10 frames/s</small>
+</section>
+</div></div>
+</main>
+</body></html>
