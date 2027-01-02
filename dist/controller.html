@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controller Lab · AURA</title>
+<link rel="stylesheet" href="controller.css">
+<script type="module" src="controller-app.mjs"></script>
+</head>
+<body>
+<header><a href="articulation.html">← AURA / Articulation</a><a href="#guide">Instructions</a></header>
+<main>
+<h1>Controller Lab</h1>
+<div class="bar">
+<button id="demo">Load arm demo</button>
+<label for="file">Open JSON</label><input type="file" id="file" accept=".json,application/json">
+<button id="save">Save mission</button>
+</div>
+<p id="notice" role="status"></p><p id="error" role="alert"></p>
+<div class="layout">
+<section>
+<h2 id="source">Design</h2>
+<canvas id="view" tabindex="0" aria-label="Live mechanism" aria-describedby="view-help"></canvas>
+<div class="bar camera">
+<p id="view-help">Drag or use arrow keys to orbit. Scroll or use − and + to zoom.</p>
+<button id="fit">Fit view</button>
+<button id="zoom-out" aria-label="Zoom out">−</button>
+<button id="zoom-in" aria-label="Zoom in">+</button>
+</div>
+<div class="bar">
+<button id="run">Run</button><button id="pause">Pause</button>
+<button id="step">Step 1 tick</button><button id="reset">Reset</button>
+</div>
+<dl>
+<div><dt>Status</dt><dd id="status" role="status"></dd></div>
+<div><dt>Time (s)</dt><dd id="time"></dd></div>
+<div><dt>Index (0-based)</dt><dd id="pc"></dd></div>
+</dl>
+<h3>Joint angles · rad</h3><pre id="angles"></pre>
+<h3>Sensor readings · SI</h3><pre id="readings"></pre>
+<details><summary>Design JSON</summary><pre id="design"></pre></details>
+</section>
+<section>
+<div class="bar"><h2>Mission editor</h2><button id="build">Build &amp; reset</button></div>
+<label for="sensors">Sensors JSON</label>
+<textarea id="sensors" rows="13" spellcheck="false"></textarea>
+<label for="program">Program JSON</label>
+<textarea id="program" rows="22" spellcheck="false"></textarea>
+</section>
+</div>
+<section id="guide">
+<h2>Instructions</h2>
+<p>Run the demo to raise the shoulder and bend the elbow when its turn comes. Pause to step by 1/240 s. Switching tabs pauses playback. Control and sensor sampling occur every four ticks, starting at zero. A null reading means no measurement. End and timeout stop the simulation and disable drives.</p>
+<p>Open an articulation to start with empty sensors and an end instruction, or reopen a saved mission. Check Design JSON for part and joint IDs. The controller takes over all drives. Build checks both editors and starts a fresh simulation. Reset restores the last build and discards edits. Save downloads the built design, sensors and program without runtime state.</p>
+<p>Use up to 16 sensors with type and unique id. For encoder add joint, angleNoiseStd and speedNoiseStd. For range add part, offset, axis, maxRange and noiseStd. For imu add part, offset, gyroNoiseStd and accelNoiseStd. Use XYZ arrays and zero noise for exact readings.</p>
+<p>Use up to 128 steps. Set op to position (joint, target in radians within ±π, maxTorque, maxSpeed), velocity (joint, target in rad/s, maxTorque), off (joint), wait (cycles), or until (sensor, field, comparison, threshold, timeoutCycles). Compare distance, angle or speed with &lt;, &lt;=, &gt; or &gt;=. Use 1–36000 cycles. Finish with {"op":"end"}.</p>
+</section>
+</main></body></html>

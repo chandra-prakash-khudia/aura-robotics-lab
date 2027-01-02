@@ -9,6 +9,7 @@
   <button id="empty">New empty</button><button id="demo">Load demo</button>
   <button id="open">Open JSON</button><input hidden id="file" type="file" accept=".json,application/json">
   <button id="save">Save design JSON</button>
+  <button id="program" type="button">Program this robot</button>
 </header>
 <div id="notice" role="alert"></div>
 <main>
@@ -48,7 +49,7 @@
   <p>Applying edits resets time. Save exports the applied design at time zero.</p>
   <hr>
   <h2>Virtual sensors</h2>
-  <p>Sensor settings are temporary and excluded from design JSON. Opening another project clears them.</p>
+  <p>Sensor settings are temporary here. Saving a mission in Controller Lab includes them. Design JSON excludes them. Opening another project clears them.</p>
   <div id="instrumentNotice" role="status"></div>
   <div id="instruments"></div>
   <form id="instrumentForm" hidden>
