@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'none'">
+<title>Embedded Lab · AURA</title>
+<link rel="stylesheet" href="./embedded.css">
+<script type="module" src="./embedded-app.mjs"></script>
+</head>
+<body>
+<header><nav><strong>AURA <span>/</span> LABS</strong><a href="./workbench.html">Workbench</a><a href="./index.html">Home</a></nav></header>
+<main>
+<div class="row"><h1>Embedded Lab</h1><small>Educational MCU model · Virtual I/O only · No actual firmware</small></div>
+<section class="bar">
+<div class="tools">
+<button id="run" class="accent">▶ Run</button><button id="pause">Pause</button>
+<button id="step">+1 ms</button><button id="batch">+100 ms</button>
+<button id="reset">Reset</button><button id="trace">Export trace</button>
+</div>
+<div class="stats"><b id="status">Offline</b><output id="time">— ms</output><output id="pc">PC —</output></div>
+</section>
+<div id="offline" role="alert"></div>
+<div id="error" role="alert"></div>
+<div id="fault" role="alert"></div>
+<div class="grid">
+<section class="editor">
+<div class="row"><h2>Program</h2><small id="dirty"></small></div>
+<label for="preset">Load example into editor</label>
+<div class="tools"><select id="preset">
+<option value="blink">Blink · D7</option>
+<option value="knob">Knob · A0 → D3 PWM</option>
+<option value="hysteresis">Hysteresis · A0 → D7</option>
+</select><button id="insert">Insert</button></div>
+<label for="source">Instruction JSON</label>
+<textarea id="source" spellcheck="false" autocomplete="off"></textarea>
+<div class="tools"><button class="accent" id="apply">Validate &amp; apply</button><button id="save">Save JSON</button><button id="load">Load JSON</button></div>
+<input hidden id="file" type="file" accept=".json,application/json">
+<p id="notice" role="status"></p>
+<small>Apply starts a fresh MCU. Reset restores the applied program and clears inputs. Trace keeps the last 500 steps.</small>
+</section>
+<div class="stack">
+<section>
+<div class="row"><h2>Digital bank</h2><small>8 pins</small></div>
+<table><thead><tr><th>Pin</th><th>Input</th><th>Mode</th><th>Out</th><th>PWM</th><th>LED</th></tr></thead>
+<tbody id="pins"></tbody></table>
+<p>PWM shows average duty. Out and LED sample the waveform every 1 ms over a 10 ms period.</p>
+</section>
+<section><div class="row"><h2>Analog inputs</h2><small>10 bit · 3.3 V</small></div><div id="analog"></div></section>
+</div>
+<div class="stack">
+<section><h2>Registers</h2><div id="registers"></div></section>
+<section class="monitor"><div class="row"><h2>Serial monitor</h2><small>Last 64</small></div>
+<pre id="serial" tabindex="0"></pre></section>
+</div>
+</div>
+</main>
+</body></html>
