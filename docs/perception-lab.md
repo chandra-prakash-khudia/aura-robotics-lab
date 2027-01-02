@@ -20,6 +20,8 @@ A ray with no hit within range has `null` in all four channels. Keep those entri
 
 The geometric camera sees the ground plane and oriented cuboids. It excludes the entire rigid body carrying the camera, including other parts on that body. Box geometry can obscure gaps in real hardware, and thin objects can fall between rays. Resolution is bounded to 8–96 columns and 8–72 rows. Vertical field of view spans 10–120° and maximum range spans 0.01–100 m. The simulation provides no RGB image, sensor noise or device calibration.
 
+For optional capture timing, delivery latency and measurement errors, see [Sampled depth sensor](perception-sensor-effects.md).
+
 ## Regression
 
 From the checkout root with the perception, articulation and mechanical modules present, run
