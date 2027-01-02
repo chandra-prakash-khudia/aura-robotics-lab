@@ -13,7 +13,7 @@
 <div class="row"><h1>Perception Lab</h1>
 <div class="actions"><button id="demo">Load demo</button><button id="import">Import JSON</button>
 <input hidden type="file" id="file" accept=".json,application/json">
-<button id="export" class="accent">Export frame ↓</button></div></div>
+<button id="export" class="accent" disabled>Export frame ↓</button></div></div>
 <p id="error" role="alert"></p>
 <div class="layout">
 <section class="panel settings">
@@ -31,6 +31,11 @@
 <button class="accent">Apply camera</button>
 <small id="dirty">Views and export use the applied camera.</small>
 </form>
+<section class="sampling">
+<label><input id="sampled" type="checkbox" aria-controls="sensor" aria-describedby="restart"> Use sampled depth</label>
+<p id="restart">Switching modes or applying depth or camera settings in sampled mode pauses playback and resets physics and sampling to 0 s. Step or run to receive delayed frames.</p>
+<div id="sensor" hidden></div>
+</section>
 </section>
 <div class="workspace">
 <section class="panel row controls">
@@ -50,8 +55,8 @@
 <section class="panel"><h2>Pinhole intrinsics</h2>
 <p id="calibration"></p>
 <p>Square pixels · top-left origin · centers at (x + 0.5, y + 0.5). Camera points in meters follow right, down, forward.</p>
-<p>Ideal geometry only. Rays hit oriented boxes and ground, excluding the entire mounted body. The range limit uses slant distance. No RGB, distortion, noise or measured calibration.</p>
-<small>240 Hz physics · 24 ticks per step · target 10 frames/s</small>
+<p>Rays hit oriented boxes and ground, excluding the entire mounted body. The range limit uses slant distance. Ideal mode has no sensor effects. Sampled effects are simulated. No RGB, distortion or measured calibration.</p>
+<small>240 Hz physics · 24 ticks per step · maximum 10 frames/s</small>
 </section>
 </div></div>
 </main>

@@ -1,3 +1,5 @@
+import {mountDepthSensorPanel, validateSettings} from './depth-sensor-panel.mjs'
+
 export const initial = {
   offset: [0, .18, .45], forward: [1, -.12, 0], up: [0, 0, 1],
   width: 80, height: 60, verticalFovDeg: 52, maxRange: 2
@@ -8,37 +10,56 @@ export async function dependencies() {
   const {demoProject, readProject, createSimulation} = await import('./articulation-project.mjs')
   const {createMechanicalWorld, DT} = await import('./mechanism3d.mjs')
   const {captureDepth} = await import('./perception.mjs')
-  return {assemblyModule, demoProject, readProject, createSimulation, createMechanicalWorld, DT, captureDepth}
+  const {createDepthSensor} = await import('./depth-sensor.mjs')
+  return {assemblyModule, demoProject, readProject, createSimulation, createMechanicalWorld, DT, captureDepth, createDepthSensor}
 }
 
 export function lab(api) {
-  const {assemblyModule, demoProject, readProject, createSimulation, createMechanicalWorld, DT, captureDepth} = api
-  const ticks = Math.min(24, Math.max(1, Math.round(.1 / DT)))
+  const {assemblyModule, demoProject, readProject, createSimulation, createMechanicalWorld, captureDepth, createDepthSensor} = api
   let current
-  function start(project, config) {
+  function observe(session, snapshot, tick) {
+    const ideal = captureDepth(snapshot, session.config)
+    const sample = session.rig?.push(tick, ideal)
+    const frame = sample ? sample.delivered?.frame ?? null : ideal
+    return {...session, tick, sample, frame}
+  }
+
+  // Commit only after both the camera and the new sensor accept tick zero.
+  function start(project, config, params) {
     const simulation = createSimulation(project, createMechanicalWorld)
     const world = simulation.world ?? simulation
     const snapshot = world.snapshot()
     const parts = snapshot.parts.map(p => p.id)
-    config ??= {...initial, part: parts.includes('pedestal') ? 'pedestal' : parts[0]}
-    const frame = captureDepth(snapshot, config)
-    return current = {project, world, parts, config, frame}
+    const part = parts.includes('pedestal') ? 'pedestal' : parts[0]
+    if (!config) {
+      // Ideal imports retain the original default-camera workflow.
+      const previous = params ? current.config : null
+      config = {...(previous ?? initial), part: parts.includes(previous?.part) ? previous.part : part}
+    }
+    const settings = params == null ? null : {...validateSettings(params), maxRange:config.maxRange}
+    const rig = settings && createDepthSensor(settings)
+    return current = observe({project, world, parts, config, settings, rig}, snapshot, 0)
   }
   return {
     load(text) {
-      return start(text === undefined ? demoProject() : readProject(text, assemblyModule))
+      return start(text === undefined ? demoProject() : readProject(text, assemblyModule), null, current?.settings)
     },
-    reset() { return start(current.project, current.config) },
+    reset() { return start(current.project, current.config, current.settings) },
+    setSensor(params) { return start(current.project, current.config, params) },
     apply(config) {
+      if (current.settings) return start(current.project, config, current.settings)
       const frame = captureDepth(current.world.snapshot(), config)
       return current = {...current, config, frame}
     },
     step() {
-      const frame = captureDepth(current.world.step(ticks), current.config)
-      return current = {...current, frame}
+      return current = observe(current, current.world.step(24), current.tick + 24)
     },
     json() {
-      return JSON.stringify({config: current.config, frame: current.frame})
+      const {config, frame, settings, sample, tick} = current
+      if (!frame) throw Error('Waiting for first delivery')
+      if (!settings) return JSON.stringify({config, frame})
+      const {captureTick, deliveryTick} = sample.delivered
+      return JSON.stringify({config, settings, tick, captureTick, deliveryTick, frame})
     }
   }
 }
@@ -82,11 +103,11 @@ export function inspect(frame, i) {
     `   Range ${frame.rangeM[i].toFixed(4)} m   Depth ${frame.depthM[i].toFixed(4)} m   Object ${frame.hitIds[i]}`)
 }
 
-function mount(api) {
+export function mount(api) {
   const byId = id => document.getElementById(id)
   const form = byId('camera'), fields = form.elements
   const engine = lab(api)
-  const views = [byId('depth'), byId('mask')]
+  const views = [byId('depth'),byId('mask')]
   const vectors = {offset:'Local offset · m', forward:'Local forward', up:'Local up'}
   for (const [key,title] of Object.entries(vectors)) {
     const group = document.createElement('fieldset')
@@ -116,34 +137,73 @@ function mount(api) {
     return result
   }
 
-  let state, timer, index = null
+  let state, timer, index = null, destroyed = false
   function pause() {
     clearInterval(timer)
     timer = undefined
     byId('run').textContent = '▶ Run'
   }
   function attempt(action) {
+    if (destroyed) return false
     byId('error').textContent = ''
-    try { action() } catch (error) {
+    try { return action() } catch (error) {
       pause()
       byId('error').textContent = error.message || String(error)
+      return false
     }
+  }
+  const toggle = byId('sampled')
+  const container = byId('sensor')
+  const panel = mountDepthSensorPanel(container, params => attempt(() => {
+    const next = engine.setSensor(params)
+    render(next)
+    return next.sample
+  }))
+  toggle.checked = false
+  toggle.onchange = () => {
+    const previous = state?.settings
+    const params = toggle.checked ? panel.read() : null
+    if (params !== undefined) attempt(() => render(engine.setSensor(params)))
+    toggle.checked = !!state?.settings
+    container.hidden = !toggle.checked
+    if (container.hidden && previous) panel.restore(previous)
   }
   function probe() {
     byId('probe').textContent = index === null ? 'Select a pixel' : inspect(state.frame,index)
   }
   function render(next) {
+    const renderedWorld = state?.world
     state = next
-    const {frame,config,parts} = next
-    const {width,height,fx,fy,cx,cy,time} = frame
+    const {frame,config,parts,sample,tick} = next
+    if (next.world !== renderedWorld) {
+      pause()
+      index = null
+      if (sample) panel.reset(next.settings.periodTicks)
+    }
+    if (sample) panel.update(sample)
+    const {width,height} = config
     const contexts = views.map(canvas => {
       canvas.width = width
       canvas.height = height
+      canvas.setAttribute('aria-disabled',String(!frame))
       return canvas.getContext('2d')
     })
-    const colors = paint(...contexts,frame,config.maxRange,parts)
     const legend = byId('legend')
     legend.replaceChildren()
+    byId('far').textContent = config.maxRange + ' m'
+    byId('export').disabled = !frame
+    const clock = `Simulation ${(tick/240).toFixed(3)} s · ${width} × ${height}`
+    if (!frame) {
+      byId('time').textContent = clock + ' · Waiting for first delivery'
+      byId('probe').textContent = 'No frame delivered yet'
+      byId('calibration').textContent = ''
+      return
+    }
+    const {fx,fy,cx,cy,time} = frame
+    byId('time').textContent = clock + (sample
+      ? ` · Captured ${time.toFixed(3)} s · Delivered at tick ${sample.delivered.deliveryTick}`
+      : ' · Ideal')
+    const colors = paint(...contexts,frame,config.maxRange,parts)
     for (const [id,color] of colors) {
       const label = document.createElement('span')
       const swatch = document.createElement('i')
@@ -151,14 +211,12 @@ function mount(api) {
       label.append(swatch,id ?? 'No hit')
       legend.append(label)
     }
-    byId('far').textContent = config.maxRange + ' m'
-    byId('time').textContent = time.toFixed(3)+' s  ·  '+width+' × '+height
     byId('calibration').textContent = `${config.part} · ${config.verticalFovDeg}° vertical\nfx ${fx.toFixed(3)}   fy ${fy.toFixed(3)}   cx ${cx}   cy ${cy} px`
     probe()
   }
   for (const canvas of views) {
     function select(event) {
-      if (!state) return
+      if (!state?.frame || destroyed) return
       index = pixel(state.frame,canvas.getBoundingClientRect(),event.clientX,event.clientY)
       probe()
     }
@@ -167,12 +225,10 @@ function mount(api) {
   const clean = () => byId('dirty').textContent = 'Views and export use the applied camera.'
   function load(text,name) {
     const next = engine.load(text)
-    pause()
     fields.part.replaceChildren(...next.parts.map(id => new Option(id,id)))
     fields.part.value = next.config.part
     config(false,next.config)
     byId('source').textContent = name
-    index = null
     clean()
     render(next)
   }
@@ -201,6 +257,7 @@ function mount(api) {
   }
   const step = () => attempt(() => render(engine.step()))
   byId('run').onclick = () => {
+    if (destroyed || !state) return
     if (timer !== undefined) return pause()
     timer = setInterval(step,100)
     byId('run').textContent = 'Ⅱ Pause'
@@ -215,6 +272,12 @@ function mount(api) {
     setTimeout(() => URL.revokeObjectURL(link.href),1000)
   })
   demo()
+  window.addEventListener('pagehide',pause)
+  return {pause, destroy() {
+    destroyed = true
+    pause()
+    window.removeEventListener('pagehide',pause)
+  }}
 }
 
 if (typeof document !== 'undefined') {

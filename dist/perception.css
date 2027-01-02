@@ -37,5 +37,12 @@ canvas{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#
 i{width:12px;height:12px;border-radius:3px;flex:none;outline:1px solid #526377}
 output,#calibration{font:14px/1.7 monospace;white-space:pre-wrap}
 .controls output,.row small{margin:0}
+.sampling{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.sampling>label,.sampling legend{color:var(--mint);font-weight:600;font-size:15px}
+#sampled{width:auto;margin:0 5px 0 0;accent-color:var(--mint)}
+#sensor fieldset{grid-template-columns:minmax(0,1fr);gap:10px}
+#sensor p{margin:0}
+button:disabled{opacity:.5;cursor:default}
+canvas[aria-disabled=true]{cursor:default;pointer-events:none}
 @media(max-width:1000px){.views{grid-template-columns:1fr}}
 @media(max-width:720px){.layout{grid-template-columns:1fr}.settings{order:2}nav,.actions{gap:8px}strong{width:100%}.panel{padding:14px}}
