@@ -71,3 +71,35 @@ jobs:
       - run: node test-virtual-mcu.mjs
       - run: node test-embedded-ui.mjs
       - run: node test-embedded-integration.mjs
+
+  hardware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-avr avr-libc binutils-avr ngspice
+      - run: avr-gcc --version
+      - run: ngspice --version
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run build:avr
+      - run: npm run build:browser
+      - run: node test-avr-firmware.mjs
+      - run: node test-firmware-ui.mjs
+      - run: python3 -m unittest test_spice_backend.py
+      - run: python3 -m unittest test_spice_server.py
+      - run: node test-spice-ui.mjs
+      - name: Check both public asset directories
+        run: |
+          test -n "$(find dist/vendor/ -type f -size +0c -print -quit)"
+          test -n "$(find dist/firmware-fixtures/ -type f -size +0c -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-avr-browser-assets
+          path: |
+            dist/vendor/
+            dist/firmware-fixtures/
+          if-no-files-found: error
