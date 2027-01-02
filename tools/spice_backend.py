@@ -121,23 +121,33 @@ def parse_raw(raw, nodes, kind, stop):
             "invalid or excessive point count")
     names = []
     for line in table.strip().splitlines():
-        index, name, *_ = line.split()
+        index, name, *attributes = line.split()
         require(int(index) == len(names))
+        if kind == "op":
+            require(attributes == ["voltage"], "invalid OP variable type")
         names.append(name.lower())
     expected = {f"v({key})" for key in nodes.values()}
     if kind == "tran":
         expected.add("time")
-    require(len(names) == int(info["No. Variables"]) == len(expected)
-            and set(names) == expected, "unexpected ngspice variables")
-    columns = {name: [] for name in names}
-    tokens = iter(data.split())
+    # ngspice 45.2 may prepend an OP scale even when we requested that voltage.
+    has_scale = kind == "op" and len(names) == len(expected) + 1
+    requested = names[1:] if has_scale else names
+    require(len(names) == int(info["No. Variables"])
+            and len(requested) == len(expected) and set(requested) == expected
+            and (not has_scale or names[0] in expected), "unexpected ngspice variables")
+    values = [[] for _ in names]
+    tokens = data.split()
+    require(len(tokens) == count * (1 + len(names)), "invalid raw token count")
+    tokens = iter(tokens)
     for point in range(count):
         require(int(next(tokens)) == point)
-        for column in columns.values():
+        for column in values:
             value = float(next(tokens))
             require(math.isfinite(value), "nonfinite simulation result")
             column.append(value)
-    require(next(tokens, None) is None)
+    if has_scale:
+        require(values[0] == values[names.index(names[0], 1)], "OP scale mismatch")
+    columns = dict(zip(requested, values[1:] if has_scale else values))
     result = {"analysis": kind, "volts": {
         label: columns[f"v({key})"] for label, key in nodes.items()}}
     if kind == "tran":

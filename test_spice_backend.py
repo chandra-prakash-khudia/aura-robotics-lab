@@ -91,24 +91,88 @@ class RealNgspice(unittest.TestCase):
         self.assertAlmostEqual(result["volts"]["out"][0], 0, places=5)
 
 
+DIVIDER_RAW = """Title: aura circuit
+Command: ngspice-45.2, Build Fri Sep 12 11:58:13 UTC 2025
+Plotname: Operating Point
+Flags: real
+No. Variables: 3
+No. Points: 1
+Variables:
+  0 v(n1) voltage
+  1 v(n1) voltage
+  2 v(n2) voltage
+Values:
+ 0 5.000000000000000e+00
+  5.000000000000000e+00
+  2.500000000000000e+00
+"""
+
+
+def op_raw(names, values):
+    table = "\n".join(f"{i} {name} voltage" for i, name in enumerate(names))
+    return (f"Flags: real\nNo. Variables: {len(names)}\nNo. Points: 1\n"
+            f"Variables:\n{table}\nValues:\n{values}")
+
+
+class OperatingPointRaw(unittest.TestCase):
+    def test_divider(self):
+        for raw in [
+            DIVIDER_RAW,
+            op_raw(["v(n1)", "v(n2)"], "0 5 2.5"),
+            op_raw(["v(n2)", "v(n1)", "v(n2)"], "0 2.50 5 2.5"),
+        ]:
+            with self.subTest(raw=raw):
+                result = parse_raw(raw, {"in": "n1", "out": "n2"}, "op", None)
+                self.assertEqual(result, {"analysis": "op", "volts": {
+                    "in": [5], "out": [2.5]}})
+
+    def test_single_node(self):
+        for raw in [op_raw(["v(n1)", "v(n1)"], "0 5 5"), op_raw(["v(n1)"], "0 5")]:
+            with self.subTest(raw=raw):
+                result = parse_raw(raw, {"in": "n1"}, "op", None)
+                self.assertEqual(result["volts"], {"in": [5]})
+
+
 class MalformedRaw(unittest.TestCase):
+    def test_invalid_divider(self):
+        for raw in [
+            op_raw(["v(n9)", "v(n1)", "v(n2)"], "0 5 5 2.5"),
+            op_raw(["v(n1)", "v(n2)", "v(n2)"], "0 5 2.5 2.5"),
+            op_raw(["v(n1)", "v(n1)", "v(n9)"], "0 5 5 2.5"),
+            op_raw(["v(n2)", "v(n1)", "v(n2)"], "0 5 5 2.5"),
+            op_raw(["v(n1)", "v(n1)"], "0 5 5"),
+            DIVIDER_RAW.replace("Variables: 3", "Variables: 2"),
+            DIVIDER_RAW.replace("2 v(n2)", "1 v(n2)"),
+            DIVIDER_RAW.replace("voltage", "current", 1),
+            DIVIDER_RAW.replace("Points: 1", "Points: 0"),
+            DIVIDER_RAW.replace("Points: 1", "Points: 2") + "1 5 5 2.5",
+        ]:
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                parse_raw(raw, {"in": "n1", "out": "n2"}, "op", None)
+
+    def test_transient_rejects_duplicate(self):
+        raw = ("Flags: real\nNo. Variables: 3\nNo. Points: 1\nVariables:\n"
+               "0 v(n1) voltage\n1 time time\n2 v(n1) voltage\nValues:\n0 5 1 5")
+        with self.assertRaises(ValueError):
+            parse_raw(raw, {"in": "n1"}, "tran", 1)
+
     def test_op_rejects_invalid_columns_and_values(self):
         for names, values in [
             (["v(n9)"], "0 1"),
             (["v(n1)", "i(v99)"], "0 1 2"),
-            (["v(n1)", "v(n1)"], "0 1 1"),
+            (["v(n1)", "v(n1)"], "0 1 1.000000000001"),
+            (["v(n1)", "v(n1)"], "0 inf inf"),
+            (["v(n1)", "v(n1)"], "0 1"),
+            (["v(n1)", "v(n1)"], "0 1 1 1"),
+            (["v(n1)", "v(n1)", "v(n1)"], "0 1 1 1"),
             (["v(n1)"], "0 1 2"),
             (["v(n1)"], "0 nan"),
             (["v(n1)"], "0 inf"),
             (["v(n1)"], "1 1"),
             (["v(n1)"], "0"),
         ]:
-            table = "\n".join(f"{i} {name} voltage" for i, name in enumerate(names))
-            raw = (f"Flags: real\nNo. Variables: {len(names)}\nNo. Points: 1\n"
-                   f"Variables:\n{table}\nValues:\n{values}")
-            with self.subTest(names=names, values=values):
-                with self.assertRaises((ValueError, StopIteration)):
-                    parse_raw(raw, {"in": "n1"}, "op", None)
+            with self.subTest(names=names, values=values), self.assertRaises(ValueError):
+                parse_raw(op_raw(names, values), {"in": "n1"}, "op", None)
 
 
 class InputBoundary(unittest.TestCase):
