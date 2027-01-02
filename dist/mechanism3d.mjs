@@ -773,5 +773,56 @@ export function createMechanicalWorld(spec) {
     number(maxSpeed,0,j.rateLimit,'maxSpeed');
     Object.assign(j,{mode:'position',targetAngle,maxTorque,maxSpeed});
   }
-  return {step,snapshot,applyImpulse,setMotor,setServo};
+
+  // Mechanical kicks only, at the current pose. Passive constraints and
+  // drift come later in step(). There is no electrical model here.
+  function jointImpulses(rows,commit) {
+    check(Array.isArray(rows) && rows.length<=128,'joint impulses');
+    const seen = new Set(), batch = [];
+    for (let i=0,count=rows.length;i<count;i++) {
+      const item = rows[i], id = item?.id;
+      const j = joints.find(j => j.id===id);
+      check(j && !seen.has(id) && typeof item==='object' && !Array.isArray(item),'joint impulse id');
+      seen.add(id);
+      const impulseNms = number(item.impulseNms,-1e4,1e4,'impulseNms');
+      batch.push({id,j,impulseNms});
+    }
+    check(joints.every(j => j.maxTorque===0),'active ideal drive');
+    batch.sort((p,q) => p.id<q.id ? -1 : p.id>q.id ? 1 : 0);
+
+    // Finish all shared-body contributions before measuring any final speed.
+    const momenta = new Map();
+    for (const kick of batch) {
+      const {j,impulseNms} = kick, {a,b} = j;
+      const n = kick.n = geometry(j).n;
+      if (a.mass) momenta.set(a,shifted(momenta.get(a)??a.L,n,-impulseNms));
+      if (b.mass) momenta.set(b,shifted(momenta.get(b)??b.L,n,impulseNms));
+    }
+    let kineticDeltaJ = 0, totalWorkJ = 0, magnitude = 0;
+    for (const [b,L] of momenta) {
+      const w = response(b,L);
+      check(L.every(Number.isFinite) && w.every(Number.isFinite),'angular state');
+      // Translation is unchanged. Include both energies in the error
+      // scale to allow for cancellation when a spinning body barely changes.
+      const before = dot(b.L,response(b,b.L))/2, after = dot(L,w)/2;
+      kineticDeltaJ += after-before;
+      magnitude += Math.abs(before)+Math.abs(after);
+    }
+    const result = batch.map(({id,j:{a,b},n,impulseNms}) => {
+      const speedBefore = dot(n,sub(response(b,b.L),response(a,a.L)));
+      const speedAfter = dot(n,sub(response(b,momenta.get(b)??b.L),response(a,momenta.get(a)??a.L)));
+      const workJ = impulseNms*(speedBefore+speedAfter)/2;
+      check([speedBefore,speedAfter,workJ].every(Number.isFinite),'joint work');
+      totalWorkJ += workJ;
+      magnitude += Math.abs(workJ);
+      return {id,impulseNms,speedBefore,speedAfter,workJ};
+    });
+    check(Number.isFinite(magnitude) &&
+      Math.abs(totalWorkJ-kineticDeltaJ)<=1e-10*Math.max(1,magnitude),'joint energy balance');
+    if (commit) for (const [b,L] of momenta) b.L = L;
+    return {joints:result,kineticDeltaJ,totalWorkJ};
+  }
+  return {step,snapshot,applyImpulse,setMotor,setServo,
+    probeJointImpulses:rows => jointImpulses(rows,false),
+    applyJointImpulses:rows => jointImpulses(rows,true)};
 }

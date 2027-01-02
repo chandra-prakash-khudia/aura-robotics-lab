@@ -48,9 +48,9 @@ node test-power-ui.mjs
 node test-assembly.mjs
 node test-workbench-ui.mjs
 node test-workbench-integration.mjs
-node test-mechanism3d.mjs
-node test-mechanism3d-ui.mjs
 node test-mechanism3d-integration.mjs
+node test-mechanism3d-ui.mjs
+node test-mechanism3d.mjs
 node test-mechanism3d-articulation.mjs
 node test-hinge-ui.mjs
 node test-hinge-integration.mjs
@@ -71,6 +71,12 @@ node test-controller-mission.mjs
 node test-controller-ui.mjs
 node test-controller-handoff.mjs
 node test-controller-mission-integration.mjs
+node test-electrical-drive.mjs
+node test-mechanism3d-power.mjs
+node test-powered-world.mjs
+node test-powered-world-integration.mjs
+node test-powered-mission.mjs
+node test-powered-controller-ui.mjs
 ```
 
 ## Experiments
@@ -144,7 +150,7 @@ Open [3D Mechanical Lab](dist/mechanism3d.html). Import a Hardware Workbench JSO
 
 Open the [Hinge & Collision Lab](dist/hinge.html) to drive a single velocity-controlled hinge on a fixed base. Adjust the motor’s target speed and maximum torque, then watch how the arm pushes a movable collision cube.
 
-Body-to-body collisions and joints are optional. The hinge scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
+The hinge scene is a demo only and cannot be saved or imported. The existing 3D Mechanical Lab still supports saving and importing rigid designs.
 
 Open [Arm Lab](dist/arm.html) to command joint angles on a two-joint arm and compare the targets with live telemetry from the physics simulation. The engine provides `setServo` for position control. This experiment models a specific arm and does not predict the behavior of physical hardware or arbitrary Workbench assemblies.
 
@@ -207,4 +213,70 @@ Physics runs at 240 Hz. The controller and sensors run at 60 Hz, sampling at tic
 
 The full suite above includes `node test-controller-mission-integration.mjs`, the independent test of the real mission workflow.
 
-Controller Lab uses bounded, approximate mechanics for education. It runs no actual firmware and models neither electrical motor coupling nor device calibration. Simulation results cannot establish real-world equivalence or prove that hardware is safe.
+Controller Lab uses bounded, approximate mechanics for education. Ideal mode runs no actual firmware and models neither electrical motor coupling nor device calibration. Simulation results cannot establish real-world equivalence or prove that hardware is safe.
+
+### Optional Battery mode
+
+1. In Controller Lab, choose **Battery** and **Load battery demo** for a ready-made experiment. For your own robot, import the design or use **Program this robot**, choose **Battery**, then generate power defaults for the current joint IDs. Regenerate defaults after changing joints, before tuning the drives.
+2. Edit the power, sensor and program JSON. Include exactly one drive per existing joint, including idle joints, with 1–8 drives total. Match IDs exactly. Missing, duplicate and extra IDs are invalid. The mechanical chain limits still apply.
+3. Choose **Build** to apply the edits. Use **Step** on the built model and inspect measured joint speed, bus voltage and current. A program target requests motion. The motor and load determine the speed the joint reaches.
+4. Save the built mission and reopen it in Controller Lab. The powered file has exactly five top-level keys, `{schema,design,sensors,program,power}`, with `schema` equal to `"aura-powered-robot-v1"`. Reopening starts at the initial charge and pose. **Ideal** remains the default and its existing mission format and behavior are unchanged.
+
+#### Power JSON
+
+For the single hinge named `j1` in **First program**, paste this object into the power editor. Use the actual joint ID from the design in both editors.
+
+```json
+{
+  "battery": {
+    "cells": 3,
+    "capacityAh": 2,
+    "internalResistance": 0.1,
+    "initialSOC": 1,
+    "cutoffPerCell": 3
+  },
+  "drives": [
+    {
+      "id": "j1",
+      "resistance": 2,
+      "torqueConstant": 0.05,
+      "ratio": 10,
+      "efficiency": 0.8,
+      "currentLimit": 8,
+      "positionGain": 5,
+      "speedGain": 0.2
+    }
+  ]
+}
+```
+
+These values are illustrative. Use finite numbers and check the release build’s validator for tighter limits.
+
+| Field | Units and working bounds |
+| --- | --- |
+| cells, capacityAh | Positive integer series cell count and positive capacity in Ah |
+| internalResistance, resistance | Nonnegative pack resistance and strictly positive winding resistance in Ω |
+| initialSOC, cutoffPerCell | Charge fraction from 0 to 1 and positive cutoff in V per cell |
+| torqueConstant, ratio | Positive N·m/A and positive motor radians per joint radian |
+| efficiency, currentLimit | Efficiency in (0, 1] and positive winding current limit in A |
+| positionGain, speedGain | Positive speed request per radian of error (s⁻¹) and duty per rad/s of speed error |
+
+#### From target to joint motion
+
+The controller updates at 60 Hz. Each control interval spans four 240 Hz physics steps. Position error sets a speed request bounded by maxSpeed. Speed error sets the direction and averaged PWM duty magnitude d between 0 and 1. All drives share one bus. Pack open-circuit voltage (OCV) uses a linear approximation in state of charge. Solve the loaded voltage and currents together because every drive contributes to sag.
+
+- Bus current is the sum of d × winding current across drives. Bus voltage is OCV minus bus current times pack internal resistance. A step of duration Δt consumes Ibus × Δt / 3600 Ah.
+- For motion in the commanded direction, motor speed is joint speed times ratio. Back EMF is Ke times motor speed, with Kt = Ke numerically in SI (N·m/A and V·s/rad). Available winding current is max(0, (d × bus voltage − EMF) / resistance), capped by currentLimit and the command’s torque limit.
+- Joint torque magnitude is Kt × winding current × ratio × efficiency. A rejected trial due to brownout under load or insufficient remaining charge trips and latches the supply off. The joints coast even if unloaded voltage recovers. Reset for a fresh trial. Failure to converge faults before applying motor impulses.
+
+The model omits braking, active holding, regeneration, inductance, thermal effects, firmware and device calibration. Limit conclusions to supported, tested cases. Exact real-world behavior is outside its scope.
+
+#### Check energy and motion
+
+Compare accumulated energies in joules at the same tick. The electrical ledger satisfies `chemical = internal + terminal` and `terminal = copper + regulator + gear + output`. Internal and copper losses come from I²R in the pack and windings respectively. Regulator loss accounts for excess voltage under limiting. Gear loss reduces converted motor power to estimated output at the sampled speed.
+
+Compare that estimate separately with `actualWorkJ`, the signed work of the simultaneous angular impulses. For each joint multiply its signed torque impulse by the mean of its relative angular speeds immediately before and after the whole motor kick, then sum across joints and steps. Shared bodies receive all kicks together. The electrical solve uses the same directional midpoint speed, iterating before the kick is committed; the measured work residual must remain within the numerical audit tolerance. Passive solver drift and contacts can dissipate or inject energy, so the ledger gives no guarantee of total-world energy conservation.
+
+1. In the electrical test, use the example at zero speed, full duty and a 4 N·m torque cap. For an instantaneous stall approximation at OCV 12.6 V (ignoring the small charge change during the step), one winding draws 12.6 / (2 + 0.1) = 6 A, predicting 12 V loaded and 2.4 N·m. With two identical stalled drives on distinct joints, each draws 12.6 / (2 + 2 × 0.1) ≈ 5.727 A and the bus falls to ≈ 11.455 V. Compare to the unrounded formulas using the solver tolerance. These are analytic test inputs and predictions.
+2. Step the free hinge from rest. Record tick, angle, speed, SOC, bus voltage, current and both work measures at ticks 0, 4 and 40. Check the charge drop against summed bus ampere-seconds divided by 7200 for this pack. Compute both ledger residuals in joules and compare the impulse sum to actualWorkJ. Repeat after reopening and compare at identical ticks.
+3. Repeat with the drive off as a baseline. Then increase pack internal resistance to 1 Ω and set a 3 V per-cell cutoff. The instantaneous single-drive stall prediction is 8.4 V, below the 9 V cutoff. Check for zero accepted drive current and zero motor impulse on the rejected step and subsequent steps. Independent motion may continue.
