@@ -11,12 +11,14 @@ assert.equal(starter.parts.find(p=>p.id==='base').type,'chassis')
 assert.equal(starter.parts.find(p=>p.id==='arm').type,'long-link')
 assert.ok(starter.connections.some(({a,b})=>a.port==='mount' && b.port==='mount' &&
   [a.part,b.part].sort().join(',')==='arm,base'))
-assert.match(read('workbench.html'),/<button id="starter"[^>]*>Load arm starter<\/button>/)
+assert.match(read('workbench.html'),/<button id="starter" title="Load arm starter">Arm starter<\/button>/)
 assert.match(read('workbench.html'),/id="articulation"[^>]*>Open Articulation Workspace/)
 // Exercise the existing replacement guard without starting the SVG renderer.
 const workbench=read('workbench-app.mjs')
 const binding=workbench.slice(workbench.indexOf('function replace(next)'),workbench.indexOf("$('clear').onclick"))
 const button={}, events=[]
+const initialView={x:0,y:0,k:1800,w:800,h:600}, fittedView={...initialView,k:2400}
+const catalog=new Map()
 let accept=false, invalid=false
 const context={
   $:id=>{assert.equal(id,'starter');return button},
@@ -27,19 +29,34 @@ const context={
     return validateAssembly(next)
   }},
   confirm(){events.push('confirm');return accept},
-  commit(next){events.push('commit');assert.deepEqual(next,starter)},
-  report(message){events.push(message)},mode(){},view:{}
+  commit(next){events.push('commit');assert.deepEqual(next,starter);context.assembly=next},
+  report(message){events.push(message)},
+  fitted:false,view:initialView,catalog,
+  fit(view,parts,types){
+    events.push('fit')
+    assert.equal(view,initialView)
+    assert.equal(parts,context.assembly.parts)
+    assert.equal(types,catalog)
+    return fittedView
+  },
+  mode(...args){events.push(['mode',...args])}
 }
 runInNewContext(binding.replace("import('./robot-journey.mjs')",'journey'),context)
 await button.onclick()
 assert.deepEqual(events.splice(0),['validate','confirm'])
+assert.equal(context.fitted,false)
+assert.equal(context.view,initialView)
 accept=true
 invalid=true
 await button.onclick()
 assert.deepEqual(events.splice(0),['validate','Could not load arm starter. Invalid starter'])
+assert.equal(context.fitted,false)
+assert.equal(context.view,initialView)
 invalid=false
 await button.onclick()
-assert.deepEqual(events,['validate','confirm','commit'])
+assert.deepEqual(events,['validate','confirm','commit','fit',['mode',false,null]])
+assert.equal(context.fitted,true)
+assert.equal(context.view,fittedView)
 
 assert.match(read('index.html'),/href=".\/controller.html">Controller Lab/)
 assert.match(read('controller.html'),/value="battery">Battery/)
