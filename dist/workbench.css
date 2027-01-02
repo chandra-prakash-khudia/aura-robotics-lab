@@ -41,11 +41,13 @@ p,small {color:#526472;font-size:13px}
 .readout,#status {font-size:12px;padding:4px 9px;gap:10px}
 #scale {margin-right:auto}
 #status {background:#edf5f4;max-height:3.5em;overflow:auto;overflow-wrap:anywhere}
-#stage {position:relative;overflow:hidden;background:#f3f5f5 radial-gradient(#cbd5d9 .8px,transparent 1px) center/20px 20px}
+#stage {position:relative;overflow:hidden;background:#f7f9fb}
 #board {position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+#board #grid>path {stroke:#d3dfe8}
+#board>rect[fill="url(#grid)"]+path {stroke:#a1b5c5}
 #board:active {cursor:grabbing}
 #board[data-mode=place],#board[data-mode=wire],circle[data-port] {cursor:crosshair}
-#board .selected {filter:drop-shadow(0 0 3px #008779) drop-shadow(0 0 1px #008779)}
+#board .selected>g {filter:drop-shadow(0 0 3px #008779) drop-shadow(0 0 1px #008779)}
 #board [data-part]>text,#board>text {font:12px monospace;fill:#172734;stroke:white;stroke-width:3;paint-order:stroke}
 circle[data-port] {fill:currentColor;stroke-width:2}
 circle[data-port]:hover {stroke:#f90}
@@ -62,13 +64,13 @@ circle[data-port]:hover {stroke:#f90}
 @media(max-width:800px) {
   h1 span,.tools label span {display:none}
   main {flex-direction:column}
-  #catalog {order:1;width:100%;height:min(140px,21dvh);border:0;border-top:1px solid var(--edge)}
+  #catalog {order:1;width:100%;flex:none;height:148px;border:0;border-top:1px solid var(--edge)}
   .filters {flex-wrap:nowrap;padding:3px 6px}
   .filters>* {width:50%}
-  #library {display:flex;overflow-x:auto;padding:2px 6px;scroll-snap-type:x proximity}
-  #library button {flex:0 0 106px;scroll-snap-align:start;gap:0;padding:1px;line-height:1.1}
-  #library svg {width:72px;height:clamp(32px,9dvh,62px)}
-  #library button>*:not(svg) {max-width:100%;max-height:2.2em;overflow:hidden}
+  #library {display:flex;overflow-x:auto;padding:2px 6px 6px;scroll-snap-type:x proximity}
+  #library button {flex:0 0 124px;scroll-snap-align:start;gap:2px;padding:3px;line-height:1.2}
+  #library svg {width:72px;height:62px;flex:0 1 auto;min-height:0}
+  #library button>span {width:100%;flex:none;min-height:2.4em;display:grid;align-items:center}
   header,.tools {padding:4px;gap:4px;font-size:12px}
   button,summary,select,input[type=search] {padding:6px}
   .readout,#status {padding:2px 4px;font-size:11px;gap:5px}
