@@ -68,3 +68,6 @@ jobs:
       - run: node test-depth-sensor.mjs
       - run: node test-depth-sensor-panel.mjs
       - run: node test-depth-sensor-integration.mjs
+      - run: node test-virtual-mcu.mjs
+      - run: node test-embedded-ui.mjs
+      - run: node test-embedded-integration.mjs
