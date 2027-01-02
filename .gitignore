@@ -2,3 +2,8 @@
 .openai/local/
 node_modules/
 *.tar.gz
+
+/fixtures/avr/**/*.elf
+/fixtures/avr/**/*.hex
+/dist/vendor/
+/dist/firmware-fixtures/

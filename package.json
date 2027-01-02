@@ -1,0 +1,16 @@
+{
+  "name": "aura",
+  "private": true,
+  "scripts": {
+    "build:avr": "sh tools/build_avr_fixtures.sh",
+    "build:browser": "node tools/bundle_avr.mjs",
+    "test:avr": "node test-avr-firmware.mjs",
+    "test": "npm run build:avr && npm run test:avr && npm run build:browser && node test-firmware-ui.mjs"
+  },
+  "dependencies": {
+    "avr8js": "0.21.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

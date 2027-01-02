@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firmware workspace · AURA</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./firmware.css">
+  <script type="module" src="./firmware-app.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>AURA <span>Firmware</span></h1>
+  </div>
+  <nav><a href="./index.html">Home</a><a href="./embedded.html">Embedded Lab</a></nav>
+</header>
+<main>
+  <section>
+    <div class="row"><h2>ATmega328P · 16 MHz</h2><strong id="status" role="status">Starting engine…</strong></div>
+    <fieldset id="sources" disabled>
+      <label>Intel HEX · 1 MiB max <input id="file" type="file" accept=".hex,.ihex"></label>
+      <button id="blink">Load blink.hex</button><button id="io">Load io.hex</button>
+    </fieldset>
+    <p id="error" role="alert"></p>
+    <div class="row metrics">
+      <div>Firmware<strong id="name">No image loaded</strong></div>
+      <div>CPU cycles<strong id="cycles">—</strong></div>
+      <div>Simulated time<strong id="time">—</strong></div>
+    </div>
+    <fieldset id="controls" disabled>
+      <button id="run">Run</button><button id="pause" disabled>Pause</button>
+      <select id="budget" aria-label="Step cycle budget">
+        <option value="1">1 instruction</option><option value="100">100 cycles</option>
+        <option value="16000" selected>16,000 cycles</option>
+      </select>
+      <button id="step">Step</button><button id="save">Export trace</button>
+    </fieldset>
+    <p>Each batch completes whole instructions. Simulated time follows CPU cycles.</p>
+  </section>
+  <div class="grid">
+    <section>
+      <h2>Digital ports</h2>
+      <p>Toggle IN to drive an external level. DDR bits set to 1 indicate outputs.</p>
+      <fieldset id="ports" disabled></fieldset>
+    </section>
+    <section>
+      <h2>Analog inputs</h2>
+      <p>Ideal voltages · 0–5 V</p>
+      <fieldset id="analog" disabled></fieldset>
+    </section>
+  </div>
+  <section>
+    <div class="row"><h2>UART transmit</h2><span id="count">Last 4,096 bytes</span></div>
+    <pre id="serial" tabindex="0" aria-label="UART hexadecimal and ASCII output">Waiting for bytes…</pre>
+  </section>
+  <p>AVR8js · Ideal inputs only. Wiring, power and electrical loads are outside this model.</p>
+</main>
+</body>
+</html>
