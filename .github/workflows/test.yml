@@ -54,3 +54,9 @@ jobs:
       - run: node test-controller-ui.mjs
       - run: node test-controller-handoff.mjs
       - run: node test-controller-mission-integration.mjs
+      - run: node test-electrical-drive.mjs
+      - run: node test-mechanism3d-power.mjs
+      - run: node test-powered-world.mjs
+      - run: node test-powered-world-integration.mjs
+      - run: node test-powered-mission.mjs
+      - run: node test-powered-controller-ui.mjs

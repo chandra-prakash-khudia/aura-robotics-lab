@@ -1,4 +1,4 @@
-import {createMissionStore, limit, parse} from './controller-mission.mjs'
+import {createMissionStore, limit, parse, schema, poweredSchema, defaultPower} from './controller-mission.mjs'
 
 const transferKey = 'aura:controller:transfer:v1'
 const pretty = value => JSON.stringify(value,null,2)
@@ -37,13 +37,40 @@ export function formatReading({id,type,...values}) {
   return [[id,type].filter(Boolean).join(' · '),...lines].join('\n')
 }
 
+function unit(value,suffix) {
+  return Number.isFinite(value) ? measurement(value) + ' ' + suffix : 'unavailable'
+}
+
+function tripText(power) {
+  if (!power) return ''
+  const label = 'Trip: ' + (power.trip ?? 'none')
+  const trial = power.attempted
+  if (!trial) return label
+  return label + ' · Rejected attempt (not delivered): bus ' + unit(trial.busV,'V') +
+    ', battery ' + unit(trial.batteryA,'A') + ', charge ' + unit(trial.chargeC,'C')
+}
+
+function telemetry(power) {
+  const state = power.state
+  const energy = ['chemical','internal','terminal','copper','regulator','gear','output']
+  return [
+    'Bus ' + unit(power.busV,'V') + ' · Battery ' + unit(power.batteryA,'A') +
+      ' · SOC ' + unit(Number.isFinite(state.soc) ? state.soc * 100 : undefined,'%'),
+    ...power.drives.map(d => d.id + '  ' + unit(d.torqueNm,'N·m') + '  ' + unit(d.currentA,'A')),
+    '', 'Cumulative charge drawn  ' + unit(state.chargeC,'C'), 'Cumulative energy',
+    ...energy.map(key => key + '  ' + unit(state[key + 'J'],'J')),
+    'Actual mechanical work  ' + unit(power.actualWorkJ,'J'),
+    'Work residual  ' + unit(power.workResidualJ,'J')
+  ].join('\n')
+}
+
 export function mount(doc, deps, viewport, host = window, save = download) {
   const store = createMissionStore(deps)
   const el = id => doc.getElementById(id)
   const view = viewport(el('view'))
   const show = (id,text) => {
     const node = el(id)
-    if (node.textContent !== text) node.textContent = text
+    if (node && node.textContent !== text) node.textContent = text
   }
   let active, running = false, dirty = false, failed = false
   let request, previous, credit = 0, revision = 0
@@ -67,10 +94,20 @@ export function mount(doc, deps, viewport, host = window, save = download) {
     show('pc',String(pc))
     show('angles', state.joints.map(j => j.id + '  ' + j.angle.toFixed(5)).join('\n') || 'No joints')
     show('readings',readings.map(formatReading).join('\n\n') || 'No sensors')
+    show('trip',tripText(state.power))
+    show('telemetry', state.power ? telemetry(state.power) : 'Not powered')
     if (fault) show('error',fault)
     view.draw(state.parts,null)
   }
-  function install(candidate, source) {
+  const mode = el('mode')
+  const battery = () => mode?.value === 'battery'
+  function notice() {
+    if (el('power-panel')) el('power-panel').hidden = !battery()
+    const applied = active.mission.power ? 'Battery' : 'Ideal'
+    show('notice', (dirty ? 'Unbuilt edits. Build to apply or reset to discard.' : 'Mission ready') +
+      ' Applied mode: ' + applied + '.')
+  }
+  function install(candidate, source, draft = '') {
     stop()
     revision++
     active = candidate
@@ -79,8 +116,12 @@ export function mount(doc, deps, viewport, host = window, save = download) {
     if (source) show('source',source)
     show('design',pretty(active.mission.design))
     for (const key of ['sensors','program']) el(key).value = pretty(active.mission[key])
+    if (mode) {
+      mode.value = active.mission.power ? 'battery' : 'ideal'
+      el('power').value = active.mission.power ? pretty(active.mission.power) : draft
+    }
     show('error','')
-    show('notice','Mission ready')
+    notice()
     render()
   }
   function attempt(action) {
@@ -88,7 +129,6 @@ export function mount(doc, deps, viewport, host = window, save = download) {
   }
   function advance(count) {
     try {
-      // The controller can coast after end. Check each tick before advancing again.
       for (let i=0; i<count && !finished(); i++) active.frame = active.controller.step(1)
       render()
     } catch (error) {
@@ -111,7 +151,7 @@ export function mount(doc, deps, viewport, host = window, save = download) {
   }
   function button(id,action) {
     const control = el(id)
-    control.onclick = () => { if (!control.disabled) attempt(action) }
+    if (control) control.onclick = () => { if (!control.disabled) attempt(action) }
   }
   button('fit',() => view.reset())
   button('zoom-in',() => view.magnify(1.25))
@@ -137,20 +177,35 @@ export function mount(doc, deps, viewport, host = window, save = download) {
   button('step',() => advance(1))
   button('reset',() => install(store.open(active.json)))
   button('demo',() => install(store.demo(),'Demo · Two-link arm'))
+  button('powered-demo',() => install(store.poweredDemo(),'Demo · Battery arm'))
   button('save',() => save(active.json))
   function editor(key) {
     try { return parse(el(key).value) }
     catch (error) { throw new Error(key + ' JSON: ' + error.message) }
   }
-  button('build',() => install(store.build({...active.mission,
-    sensors:editor('sensors'), program:editor('program')})))
-  for (const key of ['sensors','program']) el(key).oninput = () => {
+  button('build',() => {
+    const value = {schema:battery() ? poweredSchema : schema, design:active.mission.design,
+      sensors:editor('sensors'), program:editor('program')}
+    if (battery()) value.power = editor('power')
+    install(store.build(value), null, el('power')?.value)
+  })
+  function edit() {
     revision++
     dirty = true
     stop()
     render()
-    show('notice','Unbuilt edits. Build to apply or reset to discard.')
+    notice()
     show('error','')
+  }
+  for (const key of ['sensors','program','power']) if (el(key)) el(key).oninput = edit
+  function defaults() {
+    el('power').value = pretty(defaultPower(active.mission.design))
+    edit()
+  }
+  button('defaults',defaults)
+  if (mode) mode.onchange = () => {
+    edit()
+    if (battery() && !el('power').value) attempt(defaults)
   }
   el('file').onchange = async event => {
     const file = event.target.files[0]
@@ -181,9 +236,19 @@ if (typeof document !== 'undefined') {
       import('./articulation-project.mjs'), import('./mechanism3d.mjs'),
       import('./robot-sensors.mjs'), import('./robot-controller.mjs'), import('./hinge-render.mjs')
     ])
-    mount(document,{...project,createMechanicalWorld:engine.createMechanicalWorld,
+    const deps = {...project,createMechanicalWorld:engine.createMechanicalWorld,
       createSensorRig:sensors.createSensorRig,validateProgram:controller.validateProgram,
-      createController:controller.createController}, viewport)
+      createController:controller.createController}
+    try {
+      const [wrapper,electrical] = await Promise.all([
+        import('./powered-world.mjs'), import('./electrical-drive.mjs')
+      ])
+      deps.createPoweredWorld = wrapper.createPoweredWorld
+      deps.validateElectricalConfig = electrical.validateElectricalConfig
+    } catch (error) {
+      deps.validateElectricalConfig = () => { throw new Error('Battery mode unavailable: ' + error.message) }
+    }
+    mount(document,deps,viewport)
   } catch (error) {
     document.getElementById('error').textContent = 'Controller Lab startup failed: ' + error.message
   }
