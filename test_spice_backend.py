@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from tools.spice_backend import compile_circuit
+from tools.spice_backend import compile_circuit, parse_raw
 
 CLI = Path(__file__).parent / "tools" / "spice_backend.py"
 
@@ -36,9 +36,18 @@ class RealNgspice(unittest.TestCase):
         self.assertEqual(result["analysis"], spec["analysis"]["kind"])
         return result
 
+    def test_single_node_op(self):
+        result = self.run_circuit(circuit(supply(), resistor("in", "0")))
+        self.assertEqual(set(result["volts"]), {"in"})
+        self.assertEqual(len(result["volts"]["in"]), 1)
+        self.assertAlmostEqual(result["volts"]["in"][0], 5, places=5)
+        self.assertNotIn("seconds", result)
+
     def test_divider(self):
         result = self.run_circuit(circuit(supply(), resistor(), resistor("out", "0")))
         self.assertAlmostEqual(result["volts"]["out"][0], 2.5, places=5)
+        self.assertEqual(set(result["volts"]), {"in", "out"})
+        self.assertAlmostEqual(result["volts"]["in"][0], 5, places=5)
 
     def test_rc(self):
         cap = dict(type="C", p="out", n="0", farads=1e-6)
@@ -80,6 +89,26 @@ class RealNgspice(unittest.TestCase):
         coil = dict(type="L", p="out", n="0", henries=.001)
         result = self.run_circuit(circuit(supply(), resistor(), coil))
         self.assertAlmostEqual(result["volts"]["out"][0], 0, places=5)
+
+
+class MalformedRaw(unittest.TestCase):
+    def test_op_rejects_invalid_columns_and_values(self):
+        for names, values in [
+            (["v(n9)"], "0 1"),
+            (["v(n1)", "i(v99)"], "0 1 2"),
+            (["v(n1)", "v(n1)"], "0 1 1"),
+            (["v(n1)"], "0 1 2"),
+            (["v(n1)"], "0 nan"),
+            (["v(n1)"], "0 inf"),
+            (["v(n1)"], "1 1"),
+            (["v(n1)"], "0"),
+        ]:
+            table = "\n".join(f"{i} {name} voltage" for i, name in enumerate(names))
+            raw = (f"Flags: real\nNo. Variables: {len(names)}\nNo. Points: 1\n"
+                   f"Variables:\n{table}\nValues:\n{values}")
+            with self.subTest(names=names, values=values):
+                with self.assertRaises((ValueError, StopIteration)):
+                    parse_raw(raw, {"in": "n1"}, "op", None)
 
 
 class InputBoundary(unittest.TestCase):

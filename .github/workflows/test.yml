@@ -84,6 +84,32 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-avr avr-libc binutils-avr ngspice
       - run: avr-gcc --version
       - run: ngspice --version
+      - name: Inspect ASCII operating point for a fixed 5 V divider
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          ulimit -c 0 -f 4096 -v 524288
+          spice=(env -i HOME="$PWD" TMPDIR="$PWD" LC_ALL=C OPENBLAS_NUM_THREADS=1 /usr/bin/ngspice)
+          timeout -k 1s 8s "${spice[@]}" --version > version.txt 2>&1
+          head -c 1024 version.txt
+          cat > circuit.cir <<'DECK'
+          AURA circuit
+          v1 n1 0 DC 5
+          r2 n1 n2 10000
+          r3 n2 0 10000
+          .op
+          .control
+          set filetype=ascii
+          version
+          run
+          write result.raw v(n1) v(n2)
+          quit
+          .endc
+          .end
+          DECK
+          timeout -k 1s 8s "${spice[@]}" -n -b circuit.cir </dev/null > log 2>&1
+          head -c 4096 result.raw
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run build:avr
       - run: npm run build:browser

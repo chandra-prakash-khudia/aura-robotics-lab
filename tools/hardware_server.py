@@ -12,6 +12,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 BACKEND = ROOT / "tools/spice_backend.py"
+BACKEND_PATH = "/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin"
 LIMIT = 65536
 OUTPUT = (4 << 20) + 1
 PUBLIC = {
@@ -55,7 +56,7 @@ def simulate(data):
         with tempfile.TemporaryFile() as output:
             proc = subprocess.run(
                 [sys.executable, str(BACKEND)], input=data, stdout=output,
-                cwd=ROOT, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LC_ALL": "C"},
+                cwd=ROOT, env={"PATH": BACKEND_PATH, "LC_ALL": "C"},
                 stderr=subprocess.DEVNULL, timeout=12, preexec_fn=limit_output)
             output.seek(0)
             raw = output.read(OUTPUT)
