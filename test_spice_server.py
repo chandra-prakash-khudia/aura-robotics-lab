@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from tools.hardware_server import Handler, BACKEND
+from tools.hardware_server import Handler, BACKEND, DIST
 
 DIVIDER = {
     "analysis": {"kind": "op"},
@@ -87,19 +87,31 @@ class Workspace(unittest.TestCase):
             if response.status >= 400:
                 self.assertIn("error", data)
                 self.assertNotIn(str(BACKEND.parent), data["error"])
+        elif path.endswith((".hex", ".txt")):
+            self.assertEqual(response.headers.get_content_type(), "text/plain")
         return response.status, data
 
     def test_public(self):
-        for path in ("/", "/index.html", "/spice.html", "/spice.css", "/spice-app.mjs"):
-            status, body = self.request(path, "GET")
-            self.assertEqual(status, 200)
-            self.assertTrue(body)
+        for path in ("/", "/index.html", "/workbench.html", "/spice.html",
+                     "/spice.css", "/spice-app.mjs", "/firmware.html",
+                     "/firmware-app.mjs", "/avr-firmware.mjs", "/vendor/avr8js.mjs",
+                     "/vendor/AVR8JS-LICENSE.txt", "/firmware-fixtures/blink.hex",
+                     "/firmware-fixtures/io.hex"):
+            with self.subTest(path=path):
+                status, body = self.request(path, "GET")
+                self.assertEqual(status, 200)
+                asset = DIST / (path[1:] or "spice.html")
+                self.assertEqual(asset.resolve(strict=True), asset)
+                self.assertTrue(body.strip())
+                self.assertEqual(body, asset.read_bytes())
         host = f"localhost:{self.port}"
         self.assertEqual(self.request("/", "GET", Host=host, Origin="http://" + host)[0], 200)
 
     def test_private_and_routes(self):
         for path in ("/../tools/spice_backend.py", "/%2e%2e%2findex.html",
                      "/.git/config", "/.env", "/tools/", "/api/spice", "/dist/",
+                     "/vendor/other.mjs", "/firmware-fixtures/other.hex",
+                     "/vendor/%2e%2e/index.html", "/vendor//avr8js.mjs",
                      "/%5c..%5cindex.html", "/spice.html%00"):
             with self.subTest(path=path):
                 self.assertEqual(self.request(path, "GET")[0], 404)
@@ -112,6 +124,7 @@ class Workspace(unittest.TestCase):
         with patch.object(Path, "resolve", return_value=BACKEND), \
                 patch.object(Path, "read_bytes", side_effect=AssertionError("unexpected read")):
             self.assertEqual(self.request("/spice.html", "GET")[0], 404)
+            self.assertEqual(self.request("/vendor/avr8js.mjs", "GET")[0], 404)
 
     def test_origin(self):
         for host in ("localhost", "127.0.0.1:0", f"localhost.invalid:{self.port}", ""):

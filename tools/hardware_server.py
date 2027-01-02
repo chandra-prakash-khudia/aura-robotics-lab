@@ -15,10 +15,33 @@ BACKEND = ROOT / "tools/spice_backend.py"
 LIMIT = 65536
 OUTPUT = (4 << 20) + 1
 PUBLIC = {
-    "spice.html", "spice.css", "spice-app.mjs", "index.html", "guide.html",
-    "style.css", "app.mjs", "engine.mjs", "motor.mjs", "occupancy.mjs",
+    "app.mjs", "arm-app.mjs", "arm.css", "arm.html",
+    "articulation-app.mjs", "articulation-instrumentation.mjs",
+    "articulation-project.mjs", "articulation.css", "articulation.html",
+    "assembly.mjs", "avr-firmware.mjs",
+    "builder-app.mjs", "builder-render.mjs", "builder.css", "builder.html",
+    "controller-app.mjs", "controller-mission.mjs", "controller.css", "controller.html",
+    "depth-sensor-panel.mjs", "depth-sensor.mjs", "electrical-drive.mjs",
+    "embedded-app.mjs", "embedded.css", "embedded.html", "engine.mjs",
+    "firmware-app.mjs", "firmware.css", "firmware.html", "guide.html", "hardware.mjs",
+    "hinge-app.mjs", "hinge-render.mjs", "hinge.css", "hinge.html", "index.html",
+    "mechanism3d-app.mjs", "mechanism3d-render.mjs", "mechanism3d.css",
+    "mechanism3d.html", "mechanism3d.mjs", "motor.mjs", "occupancy.mjs",
+    "perception-app.mjs", "perception.css", "perception.html", "perception.mjs",
+    "power-app.mjs", "power-render.mjs", "power.css", "power.html", "power.mjs",
+    "powered-world.mjs", "quad-app.mjs", "quad-render.mjs", "quad.css",
+    "quad.html", "quad.mjs", "robot-controller.mjs", "robot-journey.mjs",
+    "robot-sensors.mjs", "spice-app.mjs", "spice.css", "spice.html", "style.css",
+    "virtual-mcu.mjs", "workbench-app.mjs", "workbench-render.mjs",
+    "workbench.css", "workbench.html", "world3d-app.mjs", "world3d-render.mjs",
+    "world3d.css", "world3d.html", "world3d.mjs",
+    "vendor/avr8js.mjs", "vendor/AVR8JS-LICENSE.txt",
+    "firmware-fixtures/blink.hex", "firmware-fixtures/io.hex",
 }
-TYPES = {".html": "text/html", ".css": "text/css", ".mjs": "text/javascript"}
+TYPES = {
+    ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript",
+    ".hex": "text/plain", ".txt": "text/plain",
+}
 
 
 def limit_output():
@@ -32,6 +55,7 @@ def simulate(data):
         with tempfile.TemporaryFile() as output:
             proc = subprocess.run(
                 [sys.executable, str(BACKEND)], input=data, stdout=output,
+                cwd=ROOT, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LC_ALL": "C"},
                 stderr=subprocess.DEVNULL, timeout=12, preexec_fn=limit_output)
             output.seek(0)
             raw = output.read(OUTPUT)
