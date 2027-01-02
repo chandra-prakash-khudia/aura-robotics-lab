@@ -44,6 +44,7 @@ jobs:
       - run: node test-quad.mjs
       - run: node test-workbench-integration.mjs
       - run: node test-workbench-ui.mjs
+      - run: node test-workbench-visual.mjs
       - run: node test-world3d-ui.mjs
       - run: node test-world3d.mjs
       - run: node test-robot-sensors.mjs

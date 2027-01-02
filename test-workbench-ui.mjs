@@ -60,13 +60,22 @@ for (const fragment of ['data-port="out"','<line','&lt;unsafe&gt;','UART','class
   assert.ok(markup.includes(fragment));
 assert.doesNotMatch(markup,/NaN|Infinity|<unsafe>/);
 assert.match(card(type,false),/draggable="true"/);
+assert.match(card(type,false),/<button[^>]*data-type="board"[^>]*>[\s\S]*<svg/);
 assert.match(powerTest({battery:'p1',driver:'p2',motor:'p3',stallCurrent:2,busVoltage:4,
   config:{cells:1,capacityAh:2}}),/power.html\?cells=1&amp;capacityAh=2/);
 const read = name => readFileSync(new URL('./dist/'+name,import.meta.url),'utf8');
 const html = read('workbench.html'), app = read('workbench-app.mjs');
 for (const [,id] of app.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes('id="'+id+'"'),id);
 assert.match(html,/<svg id="board" tabindex="0"/);
-assert.match(read('workbench.css'),/#stage\s*\{[^}]*overflow:hidden/);
+const css = read('workbench.css');
+assert.match(css,/#stage\s*\{[^}]*overflow:hidden/);
+assert.match(css,/#library svg\s*\{width:88px/);
+assert.doesNotMatch(css,/\.art\b/);
+const compact = css.slice(css.indexOf('@media(max-width:800px)'));
+assert.match(compact,/#catalog \{order:1;[^}]*21dvh/);
+assert.match(compact,/#library \{display:flex;overflow-x:auto/);
+assert.match(compact,/#library svg \{width:72px/);
+assert.match(html,/id="inspect" aria-controls="panel"/);
 assert.match(app,/board\.ondrop/);
 assert.doesNotMatch(html,/https?:\/\//);
 assert.match(html,/<button id="articulation"[^>]*>Open Articulation Workspace<\/button>/);
@@ -74,10 +83,13 @@ assert.ok(html.includes('<a href="./articulation.html">'));
 assert.doesNotMatch(app,/\blocalStorage\b/);
 
 // Run the app handlers with local dependencies and a minimal DOM.
-const elements = Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(([,id]) => [id,{
-  value:'', children:[], setAttribute(){}, focus(){ document.activeElement = this; }
+const elements = Object.fromEntries([...html.matchAll(/ id="(\w+)"([^>]*)>/g)].map(([,id,attrs]) => [id,{
+  value:'', children:[], hidden:attrs.includes('hidden'),
+  setAttribute(name,value){ this[name] = String(value); }, focus(){ document.activeElement = this; }
 }]));
-const document = {getElementById:id => elements[id], addEventListener(){}};
+let download;
+const document = {getElementById:id => elements[id], addEventListener(){},
+  createElement:() => ({click(){ download = this; }})};
 const {board,detail,selection,links} = elements;
 let captured, resize;
 Object.assign(board,{
@@ -97,7 +109,7 @@ Object.defineProperty(detail,'innerHTML',{set(markup) {
   }));
 }});
 const events = [];
-let failStorage = false, failNavigation = false, currentAssembly;
+let failStorage = false, failNavigation = false, currentAssembly, lastView;
 const sessionStorage = {
   setItem(key,value) {
     events.push(['set',key,value]);
@@ -111,9 +123,12 @@ const location = {
     if (failNavigation) throw Error('Navigation blocked');
   }
 };
-const handlers = app.slice(app.indexOf('const $'),app.indexOf("import('./assembly.mjs')"));
-runInNewContext(handlers+'\nstart(model);',{
-  ...renderer, document, ResizeObserver, sessionStorage, location,
+const handlers = app.slice(app.indexOf('const $'),app.indexOf('Promise.all(['));
+runInNewContext(handlers+'\nstart(model,renderer);',{
+  document, ResizeObserver, sessionStorage, location,
+  matchMedia:() => ({matches:false}), confirm:() => true, Blob,
+  URL:{createObjectURL:blob => blob,revokeObjectURL(){}},setTimeout:fn => fn(),
+  renderer:{...renderer, drawing(v,...args) { lastView = {...v}; return drawing(v,...args); }},
   model:{...model,CATALOG:[type],EMPTY_ASSEMBLY:empty,
     analyzeAssembly(data) {
       currentAssembly = structuredClone(data);
@@ -138,7 +153,6 @@ for (const [dx,dy] of [[20,-10],[50,-25]]) {
   board.onpointermove({pointerId:1,clientX:300+dx,clientY:130+dy});
   checkOrigin(400+2*dx,200+2*dy);
 }
-// Preserve the pan offset as the intrinsic size changes under the same client rect.
 assert.equal(captured,1);
 board.clientWidth = 1000;
 board.clientHeight = 500;
@@ -155,13 +169,17 @@ board.onpointerup({pointerId:2});
 const dataTransfer = new Map();
 dataTransfer.setData = dataTransfer.set;
 dataTransfer.getData = dataTransfer.get;
-elements.library.ondragstart({target:{closest:() => ({dataset:{type:type.id}})},dataTransfer});
+const tile = {closest:() => ({dataset:{type:type.id}})};
+elements.library.ondragstart({target:tile,dataTransfer});
 for (const clientX of [350,250])
   board.ondrop({clientX,clientY:105,dataTransfer,preventDefault(){}});
 assert.equal(selection.value,'p2');
+elements.inspect.onclick();
+assert.equal(elements.panel.hidden,false);
 const source = detail.children.find(button => button.dataset.port === 'out');
 source.focus();
 detail.onclick({target:source,detail:0});
+assert.match(elements.hint.textContent,/p2.out/);
 assert.ok(!detail.children.includes(source));
 assert.equal(document.activeElement,selection);
 selection.value = 'p1';
@@ -194,4 +212,49 @@ assert.match(elements.status.textContent,fallback);
 failNavigation = false;
 elements.articulation.onclick();
 assert.deepEqual(events,[write,navigate]);
+
+elements.move.onclick();
+const oldX = currentAssembly.parts[0].x;
+elements.nudge.onclick({target:{dataset:{key:'ArrowRight'}}});
+near(currentAssembly.parts[0].x,oldX+.001);
+elements.rotate.onclick();
+near(currentAssembly.parts[0].angle,Math.PI/2);
+const saved = currentAssembly;
+elements.save.onclick();
+assert.equal(download.download,'assembly.json');
+elements.clear.onclick();
+assert.deepEqual(currentAssembly,empty);
+await elements.file.onchange({target:{files:[download.href]}});
+assert.deepEqual(currentAssembly,saved);
+const originalScale = lastView.k;
+board.clientWidth = 320;
+resize();
+assert.ok(lastView.k < originalScale);
+for (const p of saved.parts) {
+  const [cx,cy] = screen(lastView,p.x,p.y);
+  const [w,h] = p.angle ? [.03,.05] : [.05,.03];
+  assert.ok(Math.abs(cx-lastView.w/2)+w*lastView.k/2 < lastView.w/2);
+  assert.ok(Math.abs(cy-lastView.h/2)+h*lastView.k/2 < lastView.h/2);
+}
+const beforeZoom = lastView;
+elements.minus.onclick();
+assert.ok(lastView.k < beforeZoom.k);
+elements.home.onclick();
+assert.deepEqual(lastView,beforeZoom);
+elements.parts.onclick();
+assert.equal(elements.catalog.hidden,true);
+elements.parts.onclick();
+elements.search.value = 'missing';
+elements.search.oninput();
+assert.equal(elements.library.innerHTML,'No matching parts');
+elements.search.value = '';
+elements.search.oninput();
+elements.library.onclick({target:tile});
+assert.equal(board['data-mode'],'place');
+assert.equal(document.activeElement,board);
+board.onpointerdown(down);
+assert.equal(currentAssembly.parts.length,3);
+near(currentAssembly.parts[2].x,lastView.x);
+board.onkeydown({key:'Delete'});
+assert.deepEqual(currentAssembly,saved);
 console.log('Workbench UI tests passed');

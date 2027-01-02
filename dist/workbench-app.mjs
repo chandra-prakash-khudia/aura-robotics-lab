@@ -1,6 +1,3 @@
-import {world, zoom, position, rotate, addPart, connect, readAssembly,
-  esc, card, drawing, metadata, powerTest} from './workbench-render.mjs';
-
 const $ = id => document.getElementById(id);
 const board = $('board');
 function report(message) { $('status').textContent = message; }
@@ -8,17 +5,58 @@ function attempt(action) {
   try { action(); } catch (error) { report(error.message); }
 }
 
-function start(model) {
+function fit(view,parts,catalog) {
+  if (!parts.length) return {...view,x:0,y:0,k:1800};
+  let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+  for (const {type,x,y,angle} of parts) {
+    const [w,h] = catalog.get(type).dimensions;
+    const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+    const dx = (w*c+h*s)/2, dy = (w*s+h*c)/2;
+    left = Math.min(left,x-dx);
+    right = Math.max(right,x+dx);
+    bottom = Math.min(bottom,y-dy);
+    top = Math.max(top,y+dy);
+  }
+  const k = Math.min(8000,Math.max(1,view.w-88)/(right-left),Math.max(1,view.h-116)/(top-bottom));
+  return {...view,x:(left+right)/2,y:(bottom+top)/2,k};
+}
+
+function start(model, renderer) {
+  const {world, zoom, position, rotate, addPart, connect, readAssembly,
+    esc, card, drawing, metadata, powerTest} = renderer;
   const catalog = new Map(model.CATALOG.map(t => [t.id,t]));
   let assembly = model.EMPTY_ASSEMBLY, analysis = model.analyzeAssembly(assembly);
-  let selected, chosen, pending, drag, wiring = false;
+  let selected, chosen, pending, drag, wiring = false, fitted = false;
   let view = {x:0,y:0,k:1800,w:1,h:1};
   const current = () => assembly.parts.find(p => p.id === selected);
   const snap = () => $('snap').checked;
   const locate = event => world(view,board.getBoundingClientRect(),event.clientX,event.clientY);
   const endpoint = end => end.part+'.'+end.port;
   const option = (id,name) => `<option value="${esc(id)}">${esc(name)}</option>`;
-
+  const short = matchMedia('(max-height:640px) and (max-width:800px)');
+  function show(control,id,visible) {
+    $(id).hidden = !visible;
+    $(control).setAttribute('aria-expanded',visible);
+  }
+  function inspect(visible) {
+    show('inspect','panel',visible);
+    if (visible && short.matches) show('parts','catalog',false);
+  }
+  $('inspect').onclick = () => inspect($('panel').hidden);
+  $('parts').onclick = () => {
+    if (short.matches) inspect(false);
+    show('parts','catalog',$('catalog').hidden);
+  };
+  short.onchange = () => show('parts','catalog',!short.matches);
+  short.onchange();
+  for (const id of ['labs','files']) {
+    $(id).ontoggle = () => {
+      if ($(id).open) $(id === 'labs' ? 'files' : 'labs').open = false;
+    };
+  }
+  document.addEventListener('click',e => {
+    if (!e.target.closest('summary')) $('files').open = $('labs').open = false;
+  });
   $('category').innerHTML = option('','All categories')+
     [...new Set(model.CATALOG.map(t => t.category))].sort().map(c => option(c,c)).join('');
   function library() {
@@ -30,10 +68,12 @@ function start(model) {
   }
   function draw() {
     board.innerHTML = drawing(view,assembly,catalog,selected,pending,analysis.centerOfMass);
+    board.setAttribute('data-mode',chosen ? 'place' : wiring ? 'wire' : 'move');
     $('scale').textContent = '100 px ≈ '+Math.round(100000/view.k)+' mm';
     $('hint').textContent = chosen ? 'Place '+catalog.get(chosen).name :
       pending ? endpoint(pending)+' → choose destination' :
-      wiring ? 'Choose a source port' : assembly.parts.length ? '' : 'Choose a part to begin';
+      wiring ? 'Logical link · choose a source port' : current() ? selected+' · '+catalog.get(current().type).name :
+      assembly.parts.length ? '' : 'Drag a part here or choose one and click to place';
   }
   function render() {
     draw();
@@ -72,8 +112,8 @@ function start(model) {
     chosen = type;
     pending = drag = null;
     render();
-    report(wiring ? 'Choose two ports in order. For power, choose output first.' :
-      chosen ? 'Click the grid or use Place at view center.' : 'Ready');
+    report(wiring ? 'Logical links · For power, choose output first.' :
+      chosen ? 'Click the grid or press Enter to place.' : 'Approximate mass and placement · Inspect for details');
   }
   function place(type, point) {
     if (!catalog.has(type)) throw Error('Choose a library part.');
@@ -108,7 +148,11 @@ function start(model) {
   $('search').oninput = $('category').onchange = library;
   $('library').onclick = e => {
     const item = e.target.closest('[data-type]');
-    if (item) mode(false,null,item.dataset.type);
+    if (!item) return;
+    if (short.matches) show('parts','catalog',false);
+    if (matchMedia('(max-width:1099px)').matches) inspect(false);
+    mode(false,null,item.dataset.type);
+    board.focus({preventScroll:true});
   };
   const mime = 'application/x-aura-part';
   $('library').ondragstart = e => {
@@ -147,6 +191,7 @@ function start(model) {
       const point = locate(e);
       edit(position({x:drag.part.x+point.x-drag.point.x,y:drag.part.y+point.y-drag.point.y},snap()));
     } else {
+      fitted = false;
       const point = world(drag.view,drag.rect,e.clientX,e.clientY);
       view = {...view,...position({x:drag.view.x-(point.x-drag.point.x),
         y:drag.view.y-(point.y-drag.point.y)},false)};
@@ -154,14 +199,23 @@ function start(model) {
     }
   });
   board.onlostpointercapture = board.onpointercancel = board.onpointerup = () => { drag = null; };
+  function magnify(factor,anchor) {
+    fitted = false;
+    view = zoom(view,factor,anchor);
+    draw();
+  }
   board.onwheel = e => {
     e.preventDefault();
-    view = zoom(view,e.deltaY < 0 ? 1.2 : 1/1.2,locate(e));
-    draw();
+    magnify(e.deltaY < 0 ? 1.2 : 1/1.2,locate(e));
   };
-  $('plus').onclick = () => { view = zoom(view,1.4); draw(); };
-  $('minus').onclick = () => { view = zoom(view,1/1.4); draw(); };
-  $('home').onclick = () => { view = {...view,x:0,y:0,k:1800}; draw(); };
+  $('plus').onclick = () => magnify(1.4);
+  $('minus').onclick = () => magnify(1/1.4);
+  function frame() {
+    fitted = true;
+    view = fit(view,assembly.parts,catalog);
+    draw();
+  }
+  $('home').onclick = frame;
   $('move').onclick = () => mode();
   $('wire').onclick = () => mode(true);
   $('place').onclick = () => attempt(() => place(chosen,view));
@@ -170,7 +224,10 @@ function start(model) {
   $('selection').onchange = e => {
     selected = e.target.value || null;
     chosen = null;
-    if (current()) view = {...view,x:current().x,y:current().y};
+    if (current()) {
+      fitted = false;
+      view = {...view,x:current().x,y:current().y};
+    }
     render();
   };
   $('detail').onclick = e => {
@@ -186,35 +243,44 @@ function start(model) {
     mode();
   });
   document.addEventListener('keydown',e => {
-    if (e.key === 'Escape') mode(false,null);
+    if (e.key === 'Escape') {
+      $('files').open = $('labs').open = false;
+      inspect(false);
+      mode(false,null);
+    }
   });
+  function stepByKey(key) {
+    const d = new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,1]],['ArrowDown',[0,-1]]]).get(key);
+    if (!d) return;
+    const p = current(), step = p ? snap() ? .01 : .001 : 40/view.k;
+    const base = p || view;
+    const point = position({x:base.x+d[0]*step,y:base.y+d[1]*step},p && snap());
+    if (p) edit(point);
+    else { fitted = false; view = {...view,...point}; draw(); }
+  }
+  $('nudge').onclick = e => attempt(() => stepByKey(e.target.dataset.key));
   board.onkeydown = e => attempt(() => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     const p = current();
     if (e.key === 'Enter' && chosen) return place(chosen,view);
     if (e.key === 'Delete') return remove();
     if (p && e.key.toLowerCase() === 'r') return edit({angle:rotate(p.angle)});
-    const d = new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,1]],['ArrowDown',[0,-1]]]).get(e.key);
-    if (!d) return;
-    e.preventDefault();
-    const step = p ? snap() ? .01 : .001 : 40/view.k;
-    const base = p || view;
-    const point = position({x:base.x+d[0]*step,y:base.y+d[1]*step},p && snap());
-    if (p) edit(point);
-    else { view = {...view,...point}; draw(); }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      stepByKey(e.key);
+    }
   });
   function replace(next) {
     if (assembly.parts.length && !confirm('Replace the current assembly?')) return;
     commit(next);
-    const first = next.parts[0];
-    view = {...view,x:first?.x ?? 0,y:first?.y ?? 0,k:1800};
+    fitted = true;
+    view = fit(view,next.parts,catalog);
     mode(false,null);
   }
   $('starter').onclick = async () => {
     try {
       const {createArmAssembly} = await import('./robot-journey.mjs');
-      const next = model.validateAssembly(createArmAssembly());
-      replace(next);
+      replace(model.validateAssembly(createArmAssembly()));
     } catch (error) { report('Could not load arm starter. '+error.message); }
   };
   $('clear').onclick = () => replace(model.EMPTY_ASSEMBLY);
@@ -256,14 +322,16 @@ function start(model) {
       if (board.hasPointerCapture(id)) board.releasePointerCapture(id);
     }
     view = {...view,w:Math.max(1,board.clientWidth),h:Math.max(1,board.clientHeight)};
-    draw();
+    if (fitted) frame();
+    else draw();
   }).observe(board);
   library();
   mode(false,null);
 }
 
-import('./assembly.mjs').then(start).catch(() => {
+Promise.all([import('./assembly.mjs'), import('./workbench-render.mjs')])
+  .then(([model,renderer]) => start(model,renderer)).catch(() => {
   document.querySelectorAll('button,input,select').forEach(control => { control.disabled = true; });
   $('hint').textContent = 'Assembly model unavailable';
-  report('Workbench could not start. Check ./assembly.mjs.');
+  report('Workbench could not start. Check assembly.mjs and workbench-render.mjs.');
 });

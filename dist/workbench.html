@@ -9,49 +9,64 @@
 </head>
 <body>
 <header>
-  <h1><b>◈ AURA</b> Hardware Workbench</h1>
-  <nav><a href="./index.html">Robotics Lab</a><a href="./power.html">Power Lab</a> <a href="./mechanism3d.html">3D Mechanical Lab</a><a href="./guide.html">Guide</a></nav>
-  <div><button id="clear">Clear</button> <button id="open">Open JSON</button> <button id="save" class="accent">Save JSON</button>
-  <input hidden type="file" id="file" accept=".json,application/json"></div>
+  <h1>◈ AURA <span>Hardware Workbench</span></h1>
+  <button id="starter" title="Load arm starter">Arm starter</button>
+  <details id="files"><summary>File ▾</summary><nav>
+    <button id="open">Open JSON</button><button id="save">Save JSON</button><button id="clear">Clear</button>
+    <input hidden type="file" id="file" accept=".json,application/json">
+  </nav></details>
+  <details id="labs"><summary>Labs ▾</summary><nav>
+    <a href="./index.html">Robotics Lab</a><a href="./power.html">Power Lab</a>
+    <a href="./mechanism3d.html">3D Mechanical Lab</a><a href="./guide.html">Guide</a>
+    <p id="transferNotice">Save JSON before leaving. Approximate geometry transfers with mechanical links as welds. Power and signal links stay here.</p>
+    <button id="articulation" aria-describedby="transferNotice">Open Articulation Workspace</button>
+    <a href="./articulation.html">Open Articulation Workspace manually</a>
+  </nav></details>
 </header>
 <main>
-  <aside>
-    <button id="starter" type="button">Load arm starter</button>
-    <p>Edit the welded chassis and arm or build your own. Open Articulation Workspace to configure joints, then program in Controller Lab.</p>
-    <h2>Parts library</h2>
-    <input type="search" id="search" placeholder="Search parts…" aria-label="Search parts">
-    <select id="category" aria-label="Category"></select>
-    <p>Drag onto the grid or choose a part and click to place.</p>
+  <aside id="catalog">
+    <div class="filters">
+      <input type="search" id="search" placeholder="Search parts…" aria-label="Search parts">
+      <select id="category" aria-label="Category"></select>
+    </div>
     <div id="library"></div>
   </aside>
   <section>
     <div class="tools">
+      <button id="parts" aria-controls="catalog" aria-expanded="true">Parts</button>
       <button id="move" aria-pressed="true">Move</button><button id="wire" aria-pressed="false">Connect</button>
-      <label><input type="checkbox" checked id="snap"> Snap 10 mm</label>
-      <button id="minus" aria-label="Zoom out">−</button><button id="home">Reset view</button><button id="plus" aria-label="Zoom in">+</button>
+      <label><input type="checkbox" checked id="snap"> Snap<span> 10 mm</span></label>
+      <button id="inspect" aria-controls="panel" aria-expanded="false">Inspect</button>
     </div>
     <div id="stage">
       <svg id="board" tabindex="0" role="group" aria-label="Top view. Arrow keys move selected part or pan when deselected. R rotates. Delete removes. Escape deselects. Enter places chosen part."></svg>
-      <div id="hint">Choose a part to begin</div>
+      <div id="hint" aria-live="polite"></div>
+      <button id="place" hidden>Place at view center</button>
+      <div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="home">Fit view</button><button id="plus" aria-label="Zoom in">+</button></div>
     </div>
-    <div class="tools"><span id="scale"></span><span class="power">● Power</span><span class="signal">● Signal</span><span class="mechanical">● Mechanical</span></div>
+    <div class="readout"><span id="scale"></span><span class="power">● Power</span><span class="signal">● Signal</span><span class="mechanical">● Mechanical</span></div>
     <div id="status" role="status">Loading assembly model…</div>
   </section>
-  <aside>
-    <h2>Assembly</h2><div id="summary"></div>
-    <p id="transferNotice">Save JSON before leaving Workbench. Geometry is approximate. Mechanical links become welds. Power and signal links do not transfer.</p>
-    <button id="articulation" aria-describedby="transferNotice">Open Articulation Workspace</button>
-    <p><a href="./articulation.html">Open Articulation Workspace manually</a></p>
+  <aside id="panel" hidden>
     <h2>Inspector</h2>
     <select id="selection" aria-label="Select placed part"></select>
+    <div id="actions">
+      <button id="rotate">Rotate 90°</button> <button id="remove">Delete</button>
+      <div id="nudge" role="group" aria-label="Move selected part">
+        <button data-key="ArrowLeft" aria-label="Move left">←</button>
+        <button data-key="ArrowUp" aria-label="Move up">↑</button>
+        <button data-key="ArrowDown" aria-label="Move down">↓</button>
+        <button data-key="ArrowRight" aria-label="Move right">→</button>
+      </div>
+    </div>
     <div id="detail"></div>
-    <div id="actions"><button id="rotate">Rotate 90°</button> <button id="remove">Delete</button></div>
-    <button id="place" class="accent" hidden>Place at view center</button>
+    <h2>Assembly</h2><div id="summary"></div>
+    <p>Approximate mass and placement. Connectors represent logical links only.</p>
     <h2>Connections</h2><div id="links"></div>
-    <h2>Power test</h2><div id="chains"></div>
-    <p>All parts support mass and placement. Only battery → driver → brushed DC motor chains have illustrative fully-on stall estimates. No full circuit, physical dynamics, implicit wiring, MCU code or camera simulation.</p>
+    <h2>Motor stall estimates</h2><div id="chains"></div>
+    <p>Illustrative fully-on estimates for battery → driver → brushed DC motor only. Circuit and physics simulations are separate from this workspace.</p>
+    <p>Drag the grid to pan. Scroll to zoom. Focus the grid for arrow keys, R to rotate and Enter to place. Escape cancels.</p>
   </aside>
 </main>
-<footer>Drag empty grid to pan · Scroll to zoom · Focus grid for arrows to move or pan, R to rotate, Enter to place · Esc cancels or deselects</footer>
 </body>
 </html>
