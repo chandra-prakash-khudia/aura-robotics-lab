@@ -131,6 +131,7 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
     if (!Number.isFinite(n)) throw Error('Enter a finite number for '+id)
     return n
   }
+  const worldForm = el('world')
   const camera = viewport(el('scene'))
   let project, snapshot, running=false, frame, last, remainder=0
   const axes = ['X','Y','Z']
@@ -245,6 +246,10 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
     project=app.project
     instruments?.setDesign(project.spec,replace)
     const {parts,links,joints}=project.spec
+    if (worldForm && project.spec.gravity) {
+      fill(project.spec,['gravity'])
+      for (const key of ['friction','restitution']) el(key).value=project.spec[key]
+    }
     const names=parts.map(p => [p.id,p.id])
     options('part',names,part)
     options('a',names)
@@ -277,6 +282,14 @@ export function mount(doc,model,engine,{viewport,quaternion},assembly,clock=wind
   el('part').onchange=selectPart
   el('joint').onchange=selectJoint
   el('mode').onchange=units
+  if (worldForm) change('world',() => app.edit(spec => {
+    const gravity=vector('gravity')
+    const friction=number('friction')
+    const restitution=number('restitution')
+    if (gravity.some(n => Math.abs(n)>1000)) throw Error('Gravity must be within ±1000 m/s² per axis.')
+    if ([friction,restitution].some(n => n<0 || n>1)) throw Error('Friction and restitution must be between 0 and 1.')
+    Object.assign(spec,{gravity,friction,restitution})
+  }))
   change('empty',app.empty)
   change('demo',app.demo)
   change('add',() => app.add(el('shape').selectedIndex),'part')

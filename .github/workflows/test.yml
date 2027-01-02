@@ -60,3 +60,5 @@ jobs:
       - run: node test-powered-world-integration.mjs
       - run: node test-powered-mission.mjs
       - run: node test-powered-controller-ui.mjs
+      - run: node test-robot-journey.mjs
+      - run: node test-robot-workflow-ui.mjs
