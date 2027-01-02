@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit bench · AURA</title>
+<link rel="stylesheet" href="spice.css">
+<header><a href="index.html">← AURA Home</a><span id="engine">ngspice · version unavailable</span></header>
+<main>
+<div class="row"><h1>Circuit bench</h1>
+<select aria-label="Load example" id="example"><option value="">Load example…</option>
+<option value="divider">Voltage divider</option><option value="rc">RC charging</option>
+<option value="diode">Diode bias</option><option value="mos">NMOS switch</option></select>
+<button id="save">Save JSON</button><button id="load">Load JSON</button><input type="file" id="file" accept=".json" hidden></div>
+<form id="bench">
+<section>
+<h2>01 / Components</h2>
+<div class="row" id="palette"></div>
+<p>Matching nodes connect. Use 0 for ground and 1–32 other nodes. Names are case-sensitive, 1–32 letters (A–Z, a–z), digits or underscores. Labels are local to this project.</p>
+<div id="parts"></div>
+<p>Enter SI numbers without suffixes. Diode P/N = anode/cathode. NMOS D/G/S/B = drain/gate/source/bulk. Generic diode and level 1 NMOS (W = L = 10 µm). No device calibration or hardware safety guarantee.</p>
+</section>
+<div>
+<section><h2>02 / Connections</h2><div id="nodes"></div></section>
+<section><h2>03 / Analysis</h2>
+<div class="row"><select id="kind" aria-label="Analysis"><option value="op">DC operating point</option><option value="tran">Transient</option></select>
+<button class="primary" type="submit">Run ngspice ▶</button></div>
+<fieldset id="timing" hidden>
+<label>Step (s)<input id="step" type="number" min="1e-9" max="1" step="any" required></label>
+<label>Stop (s)<input id="stop" type="number" min="1e-9" max="1" step="any" required></label>
+<p>1e−9 to 1 s each, stop/step 1–4000. Zero initial V on C and A on L, immediate DC sources. Adaptive spacing up to step.</p></fieldset>
+<p id="status" role="status"></p>
+<div id="output" hidden><label id="traceLabel">Trace <select id="trace"></select></label>
+<canvas width="800" height="400" aria-label="Node voltage versus time"></canvas>
+<div class="scroll"><table></table></div></div>
+</section></div>
+</form>
+</main>
+<script type="module" src="spice-app.mjs"></script>
+</html>
