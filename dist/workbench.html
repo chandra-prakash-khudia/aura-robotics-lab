@@ -16,6 +16,8 @@
 </header>
 <main>
   <aside>
+    <button id="starter" type="button">Load arm starter</button>
+    <p>Edit the welded chassis and arm or build your own. Open Articulation Workspace to configure joints, then program in Controller Lab.</p>
     <h2>Parts library</h2>
     <input type="search" id="search" placeholder="Search parts…" aria-label="Search parts">
     <select id="category" aria-label="Category"></select>
@@ -37,7 +39,7 @@
   </section>
   <aside>
     <h2>Assembly</h2><div id="summary"></div>
-    <p id="transferNotice">Save JSON before leaving Workbench. The new project stores mechanical geometry only. Power and signal behavior are not imported.</p>
+    <p id="transferNotice">Save JSON before leaving Workbench. Geometry is approximate. Mechanical links become welds. Power and signal links do not transfer.</p>
     <button id="articulation" aria-describedby="transferNotice">Open Articulation Workspace</button>
     <p><a href="./articulation.html">Open Articulation Workspace manually</a></p>
     <h2>Inspector</h2>

@@ -77,6 +77,8 @@ node test-powered-world.mjs
 node test-powered-world-integration.mjs
 node test-powered-mission.mjs
 node test-powered-controller-ui.mjs
+node test-robot-journey.mjs
+node test-robot-workflow-ui.mjs
 ```
 
 ## Experiments
@@ -132,7 +134,7 @@ The assembly module is `dist/hardware.mjs`. Tests cover incomplete and invalid a
 
 Open the **3D Quadrotor Lab** from the rover toolbar. Configure mass, arm length, maximum thrust, yaw reaction coefficient, drag and ground clearance; adjust four rotor speed fractions individually or collectively; run, pause and step at 120 Hz; orbit and zoom the scene; inspect live state and export a JSON snapshot. The hover, free-fall, motor-failure and underpowered presets demonstrate consequences of the model without a flight controller.
 
-The quadrotor core (`dist/quad.mjs`) integrates 3D translation and orientation in SI units. Gravity is 9.80665 m/s²; ideal rotor thrust is proportional to squared normalized motor speed. Force telemetry excludes contact impulses. The world frame is east/north/up and the body frame forward/left/up; quaternions are body-to-world [w,x,y,z]. A flat, inelastic floor and tangential friction approximate ground contact. Rotor airflow, mesh collision, tipping contacts, motors, batteries, electrical circuits, sensors and feedback stabilization are not yet modeled. Hover from a perfectly level initial state is open-loop, not autonomous stabilization.
+The quadrotor core (`dist/quad.mjs`) integrates 3D translation and orientation in SI units. Gravity is 9.80665 m/s²; ideal rotor thrust is proportional to squared normalized speed. Force telemetry excludes contact impulses. The world frame is east/north/up and the body frame forward/left/up; quaternions are body-to-world [w,x,y,z]. A flat, inelastic floor and tangential friction approximate ground contact. Rotor airflow, mesh collision, tipping contacts, motors, batteries, electrical circuits, sensors and feedback stabilization are not yet modeled. Hover from a perfectly level initial state is open-loop, not autonomous stabilization.
 
 Tests verify no-drag free fall, ideal hover, thrust and torque signs, angular dynamics, contact and deterministic replay, plus camera projection, timing and markup.
 
@@ -280,3 +282,32 @@ Compare that estimate separately with `actualWorkJ`, the signed work of the simu
 1. In the electrical test, use the example at zero speed, full duty and a 4 N·m torque cap. For an instantaneous stall approximation at OCV 12.6 V (ignoring the small charge change during the step), one winding draws 12.6 / (2 + 0.1) = 6 A, predicting 12 V loaded and 2.4 N·m. With two identical stalled drives on distinct joints, each draws 12.6 / (2 + 2 × 0.1) ≈ 5.727 A and the bus falls to ≈ 11.455 V. Compare to the unrounded formulas using the solver tolerance. These are analytic test inputs and predictions.
 2. Step the free hinge from rest. Record tick, angle, speed, SOC, bus voltage, current and both work measures at ticks 0, 4 and 40. Check the charge drop against summed bus ampere-seconds divided by 7200 for this pack. Compute both ledger residuals in joules and compare the impulse sum to actualWorkJ. Repeat after reopening and compare at identical ticks.
 3. Repeat with the drive off as a baseline. Then increase pack internal resistance to 1 Ω and set a 3 V per-cell cutoff. The instantaneous single-drive stall prediction is 8.4 V, below the 9 V cutoff. Check for zero accepted drive current and zero motor impulse on the rejected step and subsequent steps. Independent motion may continue.
+
+## Hardware Workbench → Articulation → Controller Lab
+
+1. In **Hardware Workbench**, choose **Load arm starter** for the original chassis base and long-link arm. To make your own design, drag, reposition or add parts and connect the base and arm mount ports. Check the mechanical connection, choose **Save JSON**, then **Open Articulation Workspace**.
+2. Select the mechanical weld and choose **Make revolute** before setting the base mass to **0 kg**. Apply the body edits. Set the world axis to `(0,0,1)` for vertical rotation. For the starter, place the anchor at the shared edge (y = 0.13 m), near the arm center height (z ≈ 0.028 m). Align x with the mount and adjust all coordinates to your geometry. Apply the joint edits.
+3. Use the world controls to set gravity (m/s²), friction and restitution. For an optional isolated benchmark, shorten the arm to `[0.024,0.2,0.016]` m, set mass to 0.08 kg and center to `[0,0.23,0.04]` m. Set the anchor to `[0,0.13,0.04]` m and gravity to `[0,0,0]` m/s². Apply the updated body, joint and world settings.
+4. Attach a **Joint encoder** to the hinge and optionally an **IMU** to the arm. Leave encoder noise at zero for the benchmark. Choose **Program this robot**.
+5. In **Controller Lab**, select **Battery** and generate power defaults for the current joints. Workbench wiring has no coupling to the controller or firmware. Configure battery power explicitly. Paste this program, replacing both `j1` entries and `enc1` with the applied joint and encoder IDs. It requests 1 rad/s with a 0.01 N·m torque cap.
+
+```json
+{
+  "schema": "aura-controller-v1",
+  "steps": [
+    {"op":"velocity","joint":"j1","target":1,"maxTorque":0.01},
+    {"op":"until","sensor":"enc1","field":"angle","comparison":">=","threshold":0.15,"timeoutCycles":240},
+    {"op":"off","joint":"j1"},
+    {"op":"wait","cycles":10},
+    {"op":"end"}
+  ]
+}
+```
+
+6. Choose **Build & reset**, then **Run**. Watch encoder angle and arm pose alongside bus voltage, current and battery charge. The arm can coast with the drive off. Save the mission JSON, reopen it and run again from the initial pose and charge.
+
+### Reproduce the numerical checks
+
+From the release project root, run `node test-robot-journey.mjs`. For the isolated benchmark, expect the encoder to reach ≥ 0.15 rad within 240 control cycles (4 s), a changed arm orientation, positive current under drive and a drop in charge. Expect zero motor torque during the final 10 cycles (40 physics ticks). Compare pose and charge at identical ticks after reopening. Check that actual motor kick work (`actualWorkJ`) agrees with the electrical ledger’s output in joules within numerical tolerance. This comparison excludes total mechanical and world energy.
+
+Battery mode supports 1–8 drive bindings, one per joint. Each grounded serial chain supports at most three revolute joints. Solver nonconvergence faults the run before the motor kick. Cuboid shapes and discrete contact steps approximate motion. These simulations provide no hardware verification.

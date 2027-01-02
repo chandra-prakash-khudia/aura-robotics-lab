@@ -50,3 +50,8 @@ th {color:#abc1d2}
 }
 
 footer a {color:#70e4c4}
+
+.starter {margin:8px 2vw}
+.starter summary {cursor:pointer;color:#70e4c4}
+.starter ol {padding-left:1.5em;max-width:85ch}
+#world fieldset {min-width:0}

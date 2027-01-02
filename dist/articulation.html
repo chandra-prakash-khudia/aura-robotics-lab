@@ -12,6 +12,15 @@
   <button id="program" type="button">Program this robot</button>
 </header>
 <div id="notice" role="alert"></div>
+<details class="starter">
+  <summary>Configure the Workbench arm starter</summary>
+  <ol>
+    <li>Select the base–arm weld and choose <b>Make revolute</b> before fixing the base.</li>
+    <li>Set the vertical axis to [0, 0, 1] and the anchor near the shared edge to [0, 0.13, 0.028] m. Adjust for geometry changes and choose Apply joint.</li>
+    <li>Select base, set mass to 0 kg and choose Apply part. For an isolated demo set gravity to [0, 0, 0] and choose Apply world.</li>
+    <li>Attach an Encoder to the joint with Add sensor. Choose Program this robot, then Battery mode in Controller Lab.</li>
+  </ol>
+</details>
 <main>
 <section>
   <h2>Bodies</h2>
@@ -28,7 +37,21 @@
     <p>Deleting also removes attached welds, joints and drives.</p>
   </form>
   <p>Changing the selected part or joint discards unapplied edits. Apply changes before switching.</p>
-  <p>Fixed groups cannot be welded. For a welded pair, select the weld, choose Make revolute, then set the base mass to 0 and apply. For an already fixed base, use Add revolute directly.</p>
+  <h2>World</h2>
+  <form id="world">
+    <fieldset><legend>Gravity (m/s²)</legend>
+      <div class="triple">
+        <label>X<input id="gravityX" type="number" min="-1000" max="1000" step="any" required></label>
+        <label>Y<input id="gravityY" type="number" min="-1000" max="1000" step="any" required></label>
+        <label>Z<input id="gravityZ" type="number" min="-1000" max="1000" step="any" required></label>
+      </div>
+    </fieldset>
+    <div class="pair">
+      <label>Friction<input id="friction" type="number" min="0" max="1" step="any" required></label>
+      <label>Restitution<input id="restitution" type="number" min="0" max="1" step="any" required></label>
+    </div>
+    <button class="primary" type="submit">Apply world</button>
+  </form>
 </section>
 <article>
   <div class="bar"><b id="state" role="status">Loading</b><output id="time"></output>

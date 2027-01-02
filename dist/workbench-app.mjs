@@ -210,6 +210,13 @@ function start(model) {
     view = {...view,x:first?.x ?? 0,y:first?.y ?? 0,k:1800};
     mode(false,null);
   }
+  $('starter').onclick = async () => {
+    try {
+      const {createArmAssembly} = await import('./robot-journey.mjs');
+      const next = model.validateAssembly(createArmAssembly());
+      replace(next);
+    } catch (error) { report('Could not load arm starter. '+error.message); }
+  };
   $('clear').onclick = () => replace(model.EMPTY_ASSEMBLY);
   $('open').onclick = () => $('file').click();
   $('file').onchange = async e => {
