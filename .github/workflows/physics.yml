@@ -1,0 +1,47 @@
+name: AURA native physics
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/physics.yml'
+      - 'requirements-physics.txt'
+      - 'tools/mujoco_backend.py'
+      - 'test_mujoco_backend.py'
+      - 'physics/**'
+  push:
+    paths:
+      - '.github/workflows/physics.yml'
+      - 'requirements-physics.txt'
+      - 'tools/mujoco_backend.py'
+      - 'test_mujoco_backend.py'
+      - 'physics/**'
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-physics.txt
+      - run: python -B -c "import mujoco; print(mujoco.__version__)"
+      - name: Require a nonempty native suite with no skips
+        shell: bash
+        run: |
+          set -eo pipefail
+          # unittest exits successfully even for skipped tests or an empty suite.
+          python -B -m unittest -v test_mujoco_backend 2>&1 | awk '
+            { print }
+            /^Ran [1-9][0-9]* tests? in / { ran = 1 }
+            END { exit !(ran && $0 == "OK") }
+          '
